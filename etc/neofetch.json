@@ -52,7 +52,7 @@
     "commands": [
       "help",
       "tree",
-      "cat profile.md | wc -l"
+      "cat ~/profile.md | wc -l"
     ]
   }
 }

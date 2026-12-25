@@ -1,6 +1,7 @@
 {
   "user": "yung",
   "home": "/home/yung",
+  "cwd": "/",
   "name": "yung-sh",
   "startup": "neofetch",
   "title": "~yung",

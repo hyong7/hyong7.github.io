@@ -11,8 +11,8 @@ import {readerAction} from '../wm/reader.js';
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
 
-async function context(){
-  const fs=new FileSystem(path=>readFile(new URL('../'+path,import.meta.url),'utf8'),commandList,HOME);
+async function context(cwd=HOME){
+  const fs=new FileSystem(path=>readFile(new URL('../'+path,import.meta.url),'utf8'),commandList,HOME,cwd);
   for(const [path,text] of config.documents)fs.add('/'+path,text);
   await fs.loadDocuments();
   const calls=[];
@@ -39,6 +39,19 @@ test('files, cwd, PATH and shell expansion',async()=>{
   assert.equal((await dispatch(['./pwd'],c)).stdout,'/bin\n');
   assert.equal((await dispatch(['cd','-'],c)).stdout,HOME+'\n');
   assert.deepEqual(parse("echo \"$HOME\" '$PATH' $? | wc -w",{HOME,PATH,'?':1}),[['echo',HOME,'$PATH','1'],['wc','-w']]);
+});
+test('homepage starts at the filesystem root and retains a real HOME',async()=>{
+  const c=await context(config.shell.cwd);
+  assert.equal((await dispatch(['pwd'],c)).stdout,'/\n');
+  assert.equal((await dispatch(['ls'],c)).stdout,'bin  etc  home\n');
+  const tree=(await dispatch(['tree','-L','2'],c)).stdout;
+  assert.match(tree,/bin\//);assert.match(tree,/etc\//);assert.match(tree,/yung\//);
+  assert.equal((await dispatch(['cat','~/profile.md'],c)).stdout,await c.fs.read(HOME+'/profile.md'));
+  assert.equal((await dispatch(['cd'],c)).code,0);
+  assert.equal((await dispatch(['pwd'],c)).stdout,HOME+'\n');
+  assert.equal((await dispatch(['cd','-'],c)).stdout,'/\n');
+  assert.equal((await dispatch(['cd','/bin'],c)).code,0);
+  assert.equal((await dispatch(['./whoami'],c)).stdout,'yung\n');
 });
 test('GNU-style option parsing and pipeline output',async()=>{
   const c=await context();

@@ -1,4 +1,4 @@
-import {FileSystem,PATH} from './fs.js';
+import {FileSystem,PATH} from './fs.js?v=root-cwd-1';
 import {commands,commandList,dispatch} from './registry.js?v=split-open-1';
 import {parse} from './parser.js';
 import {validUrl} from '../term/dom.js';
@@ -9,7 +9,7 @@ export async function startShell({config,readText,term,wm}) {
   const {shell,theme}=config,HOME=shell.home;
   const {terminal,scrollback,input,cwdLabel,form,showPrompt,clear,blank,print}=term;
   const {focusWindow,open,reveal}=wm;
-  const fs=new FileSystem(readText,commandList,shell.home);
+  const fs=new FileSystem(readText,commandList,shell.home,shell.cwd);
   for(const [path,text] of config.documents)fs.add('/'+path,text);
   const history=[],assignments=[];
   let historyIndex=0,lastStatus=0;
@@ -65,6 +65,7 @@ export async function startShell({config,readText,term,wm}) {
   });
   
   try {await loadContent();}catch(error){console.error(error);}
+  updatePrompt();
   await run(shell.startup);
   terminal.scrollTop=0;
   setTimeout(reveal,1500);

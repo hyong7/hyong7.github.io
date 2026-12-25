@@ -2,7 +2,7 @@ import {bytes} from './args.js';
 export const PATH='/bin';
 
 export class FileSystem {
-  constructor(readText, commandList, home) {
+  constructor(readText, commandList, home, cwd=home) {
     this.readText=readText;
     this.home=home;
     this.cwd=home;
@@ -13,6 +13,8 @@ export class FileSystem {
     for(const cmd of commandList) {
       if(!cmd.builtin || cmd.external) this.files.set('/bin/'+cmd.name,{source:'bin/'+cmd.name+'.js',executable:true});
     }
+    this.cd(cwd);
+    this.previous=this.cwd;
   }
   resolve(path='') {
     if(path==='~')path=this.home;
