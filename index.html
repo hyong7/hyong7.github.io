@@ -88,6 +88,8 @@
     .fetch-layout { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 20px; margin-top: 8px; }
     .tux-art { flex: 0 0 auto; width: 72ch; max-width: 100%; min-height: 40em; margin: 0; color: var(--fg); white-space: pre; overflow: hidden; font-family: var(--mono); font-weight: 400; font-size: 10.5px; line-height: 1; }
     .fetch-info { flex: 1 1 300px; min-width: 0; }
+    .fetch-header { display: flex; align-items: center; gap: 2ch; }
+    .fetch-icon { flex: none; font: 700 10.5px/1 var(--mono); color: var(--accent); white-space: pre; margin: 0; }
     .fetch-name, .fetch-key { color: var(--accent); font-weight: 700; }
     .fetch-separator { color: var(--fg); margin-bottom: .25em; }
     .fetch-info .line { overflow-wrap: anywhere; }
@@ -140,8 +142,13 @@
     <div class="fetch-layout">
       <pre class="tux-art" role="img" aria-label="Rotating Linux Tux" aria-live="off"></pre>
       <div class="fetch-info">
+      <div class="fetch-header"><div>
       <div class="line fetch-name">贺咏琪<span class="dim">@home</span></div>
       <div class="line fetch-separator">------------</div>
+      </div><pre class="fetch-icon" aria-hidden="true">.-------.
+| &gt;_    |
+'-------'
+  _|_|_</pre></div>
       <div class="line"><span class="fetch-key">University:</span> Soochow University</div>
       <div class="line"><span class="fetch-key">Major:</span> Artificial Intelligence</div>
       <div class="line"><span class="fetch-key">Class:</span> 2027</div>
