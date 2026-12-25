@@ -128,5 +128,5 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .coursework-tui-marker { flex: none; }
 .coursework-tui-row[aria-selected="true"] { color: var(--terminal); background: var(--accent); }
 .coursework-tui-row[aria-selected="true"] .dim { color: inherit; }
-.coursework-tui-footer { display: flex; align-items: center; gap: .3em 2ch; flex-wrap: wrap; border-top: 1px solid var(--line); color: var(--muted); padding-top: .4em; margin-top: .5em; }
+.coursework-tui-footer { display: flex; align-items: center; gap: .3em 2ch; flex-wrap: wrap; border-top: 1px solid var(--line); background: var(--status-bg); color: var(--status-fg); padding-top: .4em; margin-top: .5em; }
 .coursework-tui-hint { white-space: nowrap; }

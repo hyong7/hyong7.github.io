@@ -8,7 +8,9 @@
     "green": "#b5bd68",
     "line": "rgba(255, 255, 255, .09)",
     "cursor": "#ffffff",
-    "selection": "#3e4451"
+    "selection": "#3e4451",
+    "status-bg": "#d54e53",
+    "status-fg": "#eaeaea"
   },
   "fontFamily": "'IBM Plex Mono', 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Apple Color Emoji', 'Segoe UI Emoji', monospace",
   "ansi": [
