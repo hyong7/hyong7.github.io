@@ -19,8 +19,9 @@ import clear from '../bin/clear.js';
 import open from '../bin/open.js?v=tmux-1';
 import test from '../bin/test.js?v=tmux-1';
 import tmux from '../bin/tmux.js?v=tmux-esc-1';
+import music from '../bin/music.js?v=music-1';
 import {result} from './args.js';
-export const commands = new Map([cat,wc,ls,grep,head,tail,tree,cd,pwd,echo,whoami,help,history,bio,coursework,home,neofetch,clear,open,test,tmux].map(c=>[c.name,c]));
+export const commands = new Map([cat,wc,ls,grep,head,tail,tree,cd,pwd,echo,whoami,help,history,bio,coursework,home,neofetch,clear,open,test,tmux,music].map(c=>[c.name,c]));
 export const commandList=[...commands.values()];
 export const usage=cmd=>'Usage: '+cmd.usage+'\n'+cmd.summary+'\n';
 export function lookup(name,fs){

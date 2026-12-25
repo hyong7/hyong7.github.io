@@ -2,9 +2,11 @@ import {el} from '../term/dom.js';
 
 const keys={h:[-1,0],j:[0,1],k:[0,-1],l:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1],ArrowRight:[1,0]};
 const physical={KeyH:'h',KeyJ:'j',KeyK:'k',KeyL:'l',KeyQ:'q',Escape:'Escape'};
-export const readerHints=['h/← left','j/↓ down','k/↑ up','l/→ right','Esc/q quit'];
+export const readerHints=['h/← left','j/↓ down','k/↑ up','l/→ right','g/G top/end','Esc/q quit'];
 
-export function readerAction(key,code){
+export function readerAction(key,code,shiftKey=false){
+  if(key==='G'||key==='End'||(code==='KeyG'&&shiftKey))return {type:'jump',position:'bottom'};
+  if(key==='g'||key==='Home'||code==='KeyG')return {type:'jump',position:'top'};
   key=key.length===1?key.toLowerCase():key;
   if(!Object.hasOwn(keys,key)&&key!=='q'&&key!=='Escape')key=physical[code]||key;
   if(key==='Escape'||key==='q')return {type:'quit'};
@@ -20,16 +22,21 @@ export function mountReader(pane,target,quit,onPrefix=()=>false){
   function onKey(event){
     if(event.defaultPrevented||onPrefix(event))return;
     if(event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented)return;
-    const action=readerAction(event.key,event.code);
+    const action=readerAction(event.key,event.code,event.shiftKey);
     if(!action)return;
     const textField=event.target.closest?.('textarea,[contenteditable]:not([contenteditable="false"]),input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])');
     if(textField&&event.key!=='Escape')return;
     // Keep native arrow-key control of sliders and selects in interactive HTML.
-    if(action.type==='scroll'&&event.key.startsWith('Arrow')&&event.target.closest?.('input,select'))return;
+    if((event.key.startsWith('Arrow')||event.key==='Home'||event.key==='End')&&event.target.closest?.('input,select'))return;
     event.preventDefault();event.stopPropagation();
     if(action.type==='quit'){quit();return;}
     // The embedded page owns its scroll position, not the surrounding terminal.
-    try{page.contentWindow.scrollBy(action.dx*48,action.dy*48);}catch{/* Cross-origin documents cannot be controlled. */}
+    try{
+      if(action.type==='jump'){
+        const root=page.contentDocument.scrollingElement;
+        root.scrollTop=action.position==='bottom'?root.scrollHeight:0;
+      }else page.contentWindow.scrollBy(action.dx*48,action.dy*48);
+    }catch{/* Cross-origin documents cannot be controlled. */}
   }
 
   let boundDocument=null;

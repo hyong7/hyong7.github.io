@@ -9,6 +9,7 @@ import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 import {readerAction} from '../wm/reader.js';
 import {createPrefix,shouldExitOnEscape} from '../wm/tmux.js';
+import {flattenMusic,formatTime,musicAction} from '../shell/music.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -19,11 +20,13 @@ async function context(cwd=HOME){
   const courses=buildCourses(config.coursework,await fs.loadDocuments());
   const assignments=courses.flatMap(course=>course.assignments);
   const calls=[];
-  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},tmux(command){calls.push(['tmux',command]);return '';},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
+  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,music:config.music,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},tmux(command){calls.push(['tmux',command]);return '';},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},music(){calls.push('music');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
 }
 test('each command has an independent module; builtins are not fake executables',async()=>{
   const c=await context();
-  assert.equal(commands.size,21);
+  assert.equal(commands.size,22);
+  assert(c.fs.exists('/bin/music'));
+  assert(c.fs.exists('/etc/music.json'));
   assert(c.fs.exists('/bin/tmux'));
   assert(c.fs.exists('/bin/ls'));
   assert(c.fs.exists('/etc/neofetch.json'));
@@ -179,6 +182,35 @@ test('reader supports hjkl, arrows, exit, uppercase and IME keys',()=>{
   for(const key of ['q','Q','Escape'])assert.deepEqual(readerAction(key),{type:'quit'});
   assert.deepEqual(readerAction('Unidentified','KeyQ'),{type:'quit'});
   assert.equal(readerAction('Enter'),null);
+});
+
+test('less-style reader jumps preserve the lowercase and uppercase G distinction',()=>{
+  assert.deepEqual(readerAction('g'),{type:'jump',position:'top'});
+  assert.deepEqual(readerAction('G'),{type:'jump',position:'bottom'});
+  assert.deepEqual(readerAction('Home'),{type:'jump',position:'top'});
+  assert.deepEqual(readerAction('End'),{type:'jump',position:'bottom'});
+  assert.deepEqual(readerAction('Process','KeyG',true),{type:'jump',position:'bottom'});
+});
+
+test('music contains the eight requested tracks and has no bundled audio',async()=>{
+  const c=await context(),tracks=flattenMusic(config.music);
+  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','4','长征','首都','恋曲1937','歌声与微笑']);
+  assert.equal(tracks.at(-1).artist,'08 国庆军乐版');
+  assert(tracks.every(x=>!x.src));
+  assert.equal((await dispatch(['music'],c)).code,0);
+  assert.deepEqual(c.calls,['music']);
+  assert.match((await dispatch(['music'],{...c,direct:false})).stdout,/Aphex Twin - Xtal/);
+  assert.equal((await dispatch(['music','x'],c)).code,2);
+});
+
+test('music terminal key mappings and time formatting',()=>{
+  assert.equal(musicAction('j'),'down');assert.equal(musicAction('ArrowDown'),'down');
+  assert.equal(musicAction('k'),'up');assert.equal(musicAction('ArrowUp'),'up');
+  assert.equal(musicAction('h'),'rewind');assert.equal(musicAction('l'),'forward');
+  assert.equal(musicAction('Enter'),'select');assert.equal(musicAction(' '),'toggle');
+  assert.equal(musicAction('n'),'next');assert.equal(musicAction('p'),'previous');
+  assert.equal(musicAction('f'),'file');assert.equal(musicAction('Escape'),'quit');
+  assert.equal(formatTime(63.2),'01:03');assert.equal(formatTime(NaN),'--:--');
 });
 
 test('tmux dispatches a quoted command, or starts an interactive shell',async()=>{

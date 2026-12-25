@@ -1,5 +1,5 @@
 import {el} from '../term/dom.js';
-import {mountReader} from './reader.js?v=tmux-1';
+import {mountReader} from './reader.js?v=music-1';
 import {createPrefix,shouldExitOnEscape} from './tmux.js?v=tmux-esc-1';
 
 export function createWorkspace(root,term) {

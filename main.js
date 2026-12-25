@@ -1,7 +1,7 @@
-import {readText,loadConfig,applyTheme} from './shell/config.js?v=courses-1';
+import {readText,loadConfig,applyTheme} from './shell/config.js?v=music-1';
 import {createTerminal} from './term/view.js?v=tmux-1';
-import {createWorkspace} from './wm/manager.js?v=tmux-esc-1';
-import {startShell} from './shell/main.js?v=tmux-esc-1';
+import {createWorkspace} from './wm/manager.js?v=music-1';
+import {startShell} from './shell/main.js?v=music-1';
 
 async function main() {
   const config = await loadConfig(readText);

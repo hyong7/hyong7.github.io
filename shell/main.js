@@ -1,11 +1,12 @@
 import {FileSystem,PATH} from './fs.js?v=root-cwd-1';
-import {commands,commandList,dispatch} from './registry.js?v=tmux-esc-1';
+import {commands,commandList,dispatch} from './registry.js?v=music-1';
 import {parse} from './parser.js';
 import {result} from './args.js';
 import {buildCourses,isOpenAccess} from './coursework.js?v=courses-1';
 import {renderNeofetch} from '../term/neofetch.js?v=courses-1';
 import {browseCoursework} from '../term/coursework.js?v=tmux-1';
 import {createTerminal} from '../term/view.js?v=tmux-1';
+import {showMusic} from '../term/music.js?v=music-1';
 
 const quote=value=>"'"+String(value).replace(/'/g,"'\\''")+"'";
 
@@ -17,6 +18,7 @@ export async function startShell({config,readText,term,wm}) {
   try{documents=await fs.loadDocuments();}catch(error){console.error(error);}
   const courses=buildCourses(config.coursework,documents);
   const assignments=courses.flatMap(course=>course.assignments);
+  const musicFiles=new Map();
 
   // Each pane has its own cwd, history, input and foreground command queue.
   function createSession(term,fs,token=null,signal){
@@ -55,7 +57,7 @@ export async function startShell({config,readText,term,wm}) {
       return '';
     }
     function context(direct=true,stdin=''){
-      return {fs,home:HOME,user:shell.user,shellName:shell.name,neofetch:config.neofetch,history,assignments,courses,ui,stdin,direct};
+      return {fs,home:HOME,user:shell.user,shellName:shell.name,neofetch:config.neofetch,music:config.music,history,assignments,courses,ui,stdin,direct};
     }
     async function open(target){
       if(token){
@@ -69,7 +71,7 @@ export async function startShell({config,readText,term,wm}) {
       return browseCoursework({term,courses,path:'~/coursework',initialCourse:course,signal,
         open:item=>token?open(item):dispatch(['tmux','-c',openCommand(item)],context())});
     }
-    const ui={clear,home,showAssignments,updatePrompt,neofetch,open,tmux:startTmux};
+    const ui={clear,home,showAssignments,updatePrompt,neofetch,open,tmux:startTmux,music:()=>showMusic({term,config:config.music,files:musicFiles,signal})};
     async function execute(raw){
       raw=raw.trim();if(!raw||!alive())return result();
       history.push(raw);historyIndex=history.length;echoPrompt(raw);

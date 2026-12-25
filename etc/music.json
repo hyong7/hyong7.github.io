@@ -1,0 +1,30 @@
+{
+  "groups": [
+    {
+      "artist": "Aphex Twin",
+      "album": "Selected Ambient Works 85-92",
+      "tracks": [
+        {"id": "xtal", "title": "Xtal"},
+        {"id": "pulsewidth", "title": "Pulsewidth"},
+        {"id": "ptolemy", "title": "Ptolemy"}
+      ]
+    },
+    {
+      "artist": "Aphex Twin",
+      "album": "Richard D. James Album",
+      "tracks": [{"id": "4", "title": "4"}]
+    },
+    {
+      "artist": "罗大佑",
+      "tracks": [
+        {"id": "changzheng", "title": "长征"},
+        {"id": "shoudu", "title": "首都"},
+        {"id": "love-1937", "title": "恋曲1937"}
+      ]
+    },
+    {
+      "artist": "08 国庆军乐版",
+      "tracks": [{"id": "gesheng-yu-weixiao", "title": "歌声与微笑"}]
+    }
+  ]
+}
