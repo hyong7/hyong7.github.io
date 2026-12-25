@@ -124,4 +124,8 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .coursework-tui-marker { flex: none; }
 .coursework-tui-row[aria-selected="true"] { color: var(--terminal); background: var(--accent); }
 .coursework-tui-row[aria-selected="true"] .dim { color: inherit; }
-.coursework-tui-footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: .35em; margin-top: .5em; }
+.coursework-tui-footer { display: flex; align-items: center; gap: .75ch; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: .35em; margin-top: .5em; }
+.coursework-tui-mode { background: var(--green); color: var(--terminal); font-weight: 700; padding: 0 .65ch; line-height: 1.4; flex: none; }
+.coursework-tui-keys { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: .1em 1.15ch; color: var(--muted); font-size: .85em; }
+.coursework-tui-hint { white-space: nowrap; }
+.coursework-tui-counter { margin-left: auto; flex: none; }

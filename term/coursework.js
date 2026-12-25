@@ -18,7 +18,15 @@ export function browseCoursework({term,assignments,path,open}) {
     const list=el('div','coursework-tui-list');
     list.setAttribute('role','listbox');list.setAttribute('aria-label','Coursework');list.tabIndex=0;
     const footer=el('div','coursework-tui-footer');
-    const counter=el('span','dim');footer.append(counter);
+    const mode=el('span','coursework-tui-mode','NORMAL');
+    const keys=el('div','coursework-tui-keys');
+    for(const [key,action] of [['j/k ↑/↓','move'],['l/→/Enter','open'],['h/← q/Esc','back']]){
+      const hint=el('span','coursework-tui-hint');
+      hint.append(el('span','accent',key),document.createTextNode(' '+action));
+      keys.append(hint);
+    }
+    const counter=el('span','dim coursework-tui-counter');
+    footer.append(mode,keys,counter);
     screen.append(header,list,footer);
     let index=0,release;
     const rows=assignments.map((item,i)=>{
