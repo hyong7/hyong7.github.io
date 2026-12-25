@@ -1,20 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {FileSystem, HOME, PATH} from '../shell/fs.js';
+import {FileSystem, PATH} from '../shell/fs.js';
 import {commands,commandList,dispatch} from '../shell/registry.js';
 import {parse} from '../shell/parser.js';
+import {loadConfig} from '../shell/config.js';
+
+const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
+const HOME=config.shell.home;
 
 async function context(){
-  const fs=new FileSystem(path=>readFile(new URL('../'+path,import.meta.url),'utf8'),commandList);
+  const fs=new FileSystem(path=>readFile(new URL('../'+path,import.meta.url),'utf8'),commandList,HOME);
+  for(const [path,text] of config.documents)fs.add('/'+path,text);
   await fs.loadDocuments();
   const calls=[];
-  return {fs,home:HOME,user:'yung',history:['neofetch'],assignments:[{name:'assignment-01',url:''}],direct:true,stdin:'',ui:{updatePrompt(){},toggleSplit(){calls.push('split');},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(){calls.push('coursework');},openAssignment(){}},calls};
+  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,history:['neofetch'],assignments:[{name:'assignment-01',url:''}],direct:true,stdin:'',ui:{updatePrompt(){},toggleSplit(){calls.push('split');},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(){calls.push('coursework');},openAssignment(){}},calls};
 }
 test('each command has an independent module; builtins are not fake executables',async()=>{
   const c=await context();
   assert.equal(commands.size,20);
   assert(c.fs.exists('/bin/ls'));
+  assert(c.fs.exists('/etc/neofetch.json'));
   assert(c.fs.exists('/bin/pwd'));
   assert(!c.fs.exists('/bin/cd'));
   assert(!c.fs.exists('/bin/history'));
@@ -57,4 +63,14 @@ test('homepage commands retain their UI behavior and conditional test status',as
   assert.deepEqual(c.calls,['split','neofetch','coursework']);
   assert.equal((await dispatch(['test','-f','profile.md'],c)).code,0);
   assert.equal((await dispatch(['test','1','-eq','2'],c)).code,1);
+});
+
+test('neofetch plain text uses the same configured profile as the terminal',async()=>{
+  const c=await context();
+  const output=await dispatch(['neofetch','--stdout'],c);
+  assert.equal(output.code,0);
+  assert(output.stdout.includes(config.neofetch.name+'@'+config.neofetch.host));
+  for(const {label,value} of config.neofetch.entries)assert(output.stdout.includes(label+': '+value));
+  assert(!output.stdout.includes('Time-series'));
+  assert.equal((await dispatch(['neofetch'],{...c,direct:false})).stdout,output.stdout);
 });

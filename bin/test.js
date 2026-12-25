@@ -1,6 +1,6 @@
 import {result,UsageError} from '../shell/args.js';
 export default {name:'test',builtin:true,external:true,usage:'test [EXPRESSION]',summary:'Evaluate an expression.',async run(ctx,argv){
-  if(!argv.length){if(ctx.direct)ctx.ui.toggleSplit();return result('',ctx.direct?0:1);}
+  if(!argv.length){if(ctx.direct)ctx.ui.toggleSplit('test');return result('',ctx.direct?0:1);}
   const a=[...argv];if(a[0]==='--')a.shift();
   let negate=false;if(a[0]==='!'){negate=true;a.shift();}
   let yes=false;

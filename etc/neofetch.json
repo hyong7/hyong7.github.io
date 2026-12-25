@@ -1,0 +1,58 @@
+{
+  "name": "贺咏琪",
+  "host": "home",
+  "entries": [
+    {
+      "label": "University",
+      "value": "Soochow University",
+      "icon": "suda.svg?v=2"
+    },
+    {
+      "label": "Major",
+      "value": "Artificial Intelligence",
+      "icon": "brain.svg"
+    },
+    {
+      "label": "Class",
+      "value": "2027"
+    },
+    {
+      "label": "OS",
+      "value": "Arch Linux",
+      "icon": "arch.svg"
+    },
+    {
+      "label": "WM",
+      "value": "Niri",
+      "icon": "niri.svg"
+    },
+    {
+      "label": "Editor",
+      "value": "Vim",
+      "icon": "vim.svg"
+    },
+    {
+      "label": "Profile",
+      "value": "profile",
+      "command": "profile"
+    },
+    {
+      "label": "GitHub",
+      "value": "hyong7",
+      "href": "https://github.com/hyong7",
+      "icon": "github.svg"
+    }
+  ],
+  "coursework": {
+    "label": "Coursework",
+    "command": "coursework"
+  },
+  "shell": {
+    "label": "Shell",
+    "commands": [
+      "help",
+      "tree",
+      "cat profile.md | wc -l"
+    ]
+  }
+}

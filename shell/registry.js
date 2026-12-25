@@ -37,7 +37,7 @@ export async function dispatch(argv,ctx){
   }
   try{
     if(args.length===1&&args[0]==='--help')return result(usage(cmd));
-    if(args.length===1&&args[0]==='--version')return result(cmd.name+' (yung-sh) 1.0.0\n');
+    if(args.length===1&&args[0]==='--version')return result(cmd.name+' ('+ctx.shellName+') 1.0.0\n');
     const out=await cmd.run({...ctx,commands,usage},args);
     return typeof out==='object'&&out!==null?out:result(out??'');
   }catch(error){return result('',error.code||1,cmd.name+': '+error.message+'\n');}

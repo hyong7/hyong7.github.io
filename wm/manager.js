@@ -1,0 +1,42 @@
+import {el} from '../term/dom.js';
+
+export function createWorkspace(root,term) {
+  const {frame:terminalFrame,input,showPrompt,syncScroll}=term;
+  const workspace=el('div','workspace');workspace.id='workspace';
+  const splitPane=el('section','split-pane');splitPane.id='split-pane';
+  splitPane.setAttribute('aria-hidden','true');splitPane.tabIndex=-1;
+  workspace.append(terminalFrame,splitPane);root.append(workspace);
+  let activeWindow='terminal';
+  function focusWindow(name=activeWindow) {
+    activeWindow=name==='side'&&workspace.classList.contains('split')?'side':'terminal';
+    (activeWindow==='side'?splitPane:input).focus({preventScroll:true});
+  }
+  splitPane.addEventListener('click',()=>focusWindow('side'));
+  document.addEventListener('pointerdown',event=>{
+    if(terminalFrame.contains(event.target))activeWindow='terminal';
+    else if(workspace.classList.contains('split')&&splitPane.contains(event.target))activeWindow='side';
+  },true);
+  document.addEventListener('focusin',event=>{
+    if(terminalFrame.contains(event.target))activeWindow='terminal';
+    else if(workspace.classList.contains('split')&&splitPane.contains(event.target))activeWindow='side';
+    else focusWindow();
+  });
+  document.addEventListener('focusout',()=>queueMicrotask(()=>{
+    if(document.hasFocus()&&(document.activeElement===document.body||document.activeElement===document.documentElement))focusWindow();
+  }));
+  document.addEventListener('click',event=>{if(!workspace.contains(event.target))focusWindow();});
+  window.addEventListener('focus',()=>focusWindow());
+  
+  function toggleSplit(text) {
+    const opened=workspace.classList.toggle('split');
+    splitPane.setAttribute('aria-hidden',String(!opened));
+    if(opened)splitPane.replaceChildren(el('div','line',text));
+    else focusWindow('terminal');
+    setTimeout(showPrompt,320);
+  }
+  function reveal(){
+    if(workspace.classList.contains('ready'))return;
+    workspace.classList.add('ready');syncScroll();focusWindow('terminal');
+  }
+  return {focusWindow,toggleSplit,reveal};
+}

@@ -5,7 +5,7 @@ export default {name:'ls',usage:'ls [-aAld1Fh] [FILE...]',summary:'List director
   const {flags,operands}=options(argv,spec), paths=operands.length?operands:['.'];
   async function format(items){
     if(flags.has('long')){
-      const rows=await Promise.all(items.map(async x=>{const s=await ctx.fs.stat(x.path);const mode=s.dir?'dr-xr-xr-x':s.executable?'-r-xr-xr-x':'-r--r--r--';return mode+'  1 yung yung '+size(s.size,flags.has('human')).padStart(6)+' '+label(x);}));
+      const rows=await Promise.all(items.map(async x=>{const s=await ctx.fs.stat(x.path);const mode=s.dir?'dr-xr-xr-x':s.executable?'-r-xr-xr-x':'-r--r--r--';return mode+'  1 '+ctx.user+' '+ctx.user+' '+size(s.size,flags.has('human')).padStart(6)+' '+label(x);}));
       return rows.join('\n');
     }
     return items.map(label).join(flags.has('one')?'\n':'  ');

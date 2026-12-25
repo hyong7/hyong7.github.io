@@ -1,21 +1,22 @@
 import {bytes} from './args.js';
-export const HOME='/home/yung';
 export const PATH='/bin';
 
 export class FileSystem {
-  constructor(readText, commandList=[]) {
+  constructor(readText, commandList, home) {
     this.readText=readText;
-    this.cwd=HOME;
-    this.previous=HOME;
+    this.home=home;
+    this.cwd=home;
+    this.previous=home;
     this.files=new Map();
-    this.directories=new Set(['/', '/bin', '/home', HOME]);
+    this.directories=new Set(['/', '/bin']);
+    for(let p=home;p;p=p.slice(0,p.lastIndexOf('/')))this.directories.add(p);
     for(const cmd of commandList) {
       if(!cmd.builtin || cmd.external) this.files.set('/bin/'+cmd.name,{source:'bin/'+cmd.name+'.js',executable:true});
     }
   }
   resolve(path='') {
-    if(path==='~')path=HOME;
-    else if(path.startsWith('~/'))path=HOME+path.slice(1);
+    if(path==='~')path=this.home;
+    else if(path.startsWith('~/'))path=this.home+path.slice(1);
     const parts=(path.startsWith('/')?path:this.cwd+'/'+path).split('/');
     const out=[];
     for(const p of parts){if(!p||p==='.')continue;if(p==='..')out.pop();else out.push(p);}
@@ -47,7 +48,7 @@ export class FileSystem {
     const e=this.files.get(p); if(!e)throw Error(`${path}: No such file or directory`);
     return {dir:false,executable:e.executable,size:bytes(await this.read(p))};
   }
-  cd(path=HOME){
+  cd(path=this.home){
     const p=path==='-'?this.previous:this.resolve(path);
     if(!this.directories.has(p))throw Error(`${path}: ${this.files.has(p)?'Not a directory':'No such file or directory'}`);
     this.previous=this.cwd;this.cwd=p;return p;
@@ -60,7 +61,7 @@ export class FileSystem {
   async loadDocuments() {
     const manifest=JSON.parse(await this.readText('content/manifest.json'));
     const entries=await Promise.all(manifest.map(async path=>[path,await this.readText('content/'+path)]));
-    for(const [path,text] of entries)this.add(HOME+'/'+path,text);
+    for(const [path,text] of entries)this.add(this.home+'/'+path,text);
     return entries;
   }
 }
