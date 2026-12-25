@@ -19,8 +19,8 @@
       --mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
     }
     * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
-    body { background: var(--desktop); color: var(--fg); font: 15.5px/1.55 var(--mono); }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body { display: flow-root; background: var(--desktop); color: var(--fg); font: 15.5px/1.55 var(--mono); }
     .workspace {
       width: min(880px, calc(100% - 32px));
       height: calc(100dvh - 26px);
@@ -28,28 +28,35 @@
       margin: 13px auto;
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
-      transition: width .3s ease, grid-template-columns .3s ease;
+      gap: 0;
+      transition: width .3s ease, grid-template-columns .3s ease, gap .3s ease;
     }
     .workspace.split {
       width: min(1500px, calc(100% - 32px));
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
     }
+    .terminal-frame { position: relative; min-width: 0; min-height: 0; height: 100%; }
+    .terminal-frame:focus-within, .split-pane:focus { outline: 1px solid var(--accent); outline-offset: 2px; }
     .terminal {
       width: 100%;
       height: 100%;
       min-width: 0;
       margin: 0;
       border: 1px solid var(--line);
-      border-radius: 7px;
+      border-radius: 1px;
       background: var(--terminal);
-      box-shadow: 0 16px 52px #0003;
       padding: 18px 21px 22px;
       overflow-y: auto;
       overflow-x: hidden;
-      scrollbar-color: #53615f transparent;
-      scrollbar-width: thin;
+      scrollbar-width: none;
       overflow-anchor: none;
     }
+    .terminal::-webkit-scrollbar { display: none; }
+    .terminal-scrollbar { position: absolute; top: 12px; bottom: 12px; right: 3px; width: 14px; cursor: ns-resize; touch-action: none; }
+    .terminal-scrollbar::before { content: ''; position: absolute; top: 0; bottom: 0; left: 7px; width: 1px; background: repeating-linear-gradient(to bottom, #596966 0 4px, transparent 4px 6px); opacity: .65; }
+    .terminal-thumb { position: absolute; left: 6px; width: 3px; min-height: 10px; background: repeating-linear-gradient(to bottom, #a3b5b0 0 7px, transparent 7px 8px); }
+    .terminal-scrollbar:focus-visible { outline: 1px dashed var(--accent); }
     .split-pane {
       min-width: 0;
       height: 100%;
@@ -58,14 +65,12 @@
       opacity: 0;
       background: var(--terminal);
       border: 1px solid var(--line);
-      border-left: 0;
-      border-radius: 0 7px 7px 0;
+      border-radius: 1px;
       color: var(--fg);
       transition: opacity .25s ease;
     }
     .split-pane > .line { padding: 18px 21px; }
     .workspace.split .split-pane { visibility: visible; opacity: 1; }
-    .workspace.split .terminal { border-radius: 7px 0 0 7px; }
     .line, .output, pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
     .dim { color: var(--muted); }
     .accent, .prompt-user { color: var(--accent); }
@@ -96,6 +101,7 @@
     @media (max-width: 600px) {
       body { font-size: 13px; line-height: 1.65; }
       .workspace, .workspace.split { width: 100%; height: 100dvh; margin: 0; }
+      .workspace.split { gap: 8px; }
       .terminal { width: 100%; height: 100%; margin: 0; border-width: 0; border-radius: 0; padding: max(15px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
       .art { font-size: clamp(8px, 2.8vw, 13px); line-height: 1.35; }
     }
@@ -104,6 +110,7 @@
 </head>
 <body>
   <div id="workspace" class="workspace">
+  <div class="terminal-frame">
   <main id="terminal" class="terminal" aria-label="Yung's terminal homepage">
     <div id="initial">
       <div class="line heading"># Yung</div>
@@ -137,7 +144,9 @@
       <span class="input-wrap"><input id="shell-input" aria-label="Terminal command" placeholder=" " autocomplete="off" autocapitalize="off" spellcheck="false"><span class="cursor" aria-hidden="true"></span></span>
     </form>
   </main>
-  <section id="split-pane" class="split-pane" aria-hidden="true"><div class="line">test</div></section>
+  <div id="terminal-scrollbar" class="terminal-scrollbar" role="scrollbar" aria-label="Terminal scroll" aria-controls="terminal" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="-1" hidden><span id="terminal-thumb" class="terminal-thumb"></span></div>
+  </div>
+  <section id="split-pane" class="split-pane" aria-hidden="true" tabindex="-1"><div class="line">test</div></section>
   </div>
   <script>
     // Fill in each URL once its assignment is published. Do not use placeholder URLs.
@@ -149,6 +158,8 @@
     const terminal = document.querySelector('#terminal');
     const workspace = document.querySelector('#workspace');
     const splitPane = document.querySelector('#split-pane');
+    const scrollbar = document.querySelector('#terminal-scrollbar');
+    const scrollThumb = document.querySelector('#terminal-thumb');
     const initial = document.querySelector('#initial');
     const scrollback = document.querySelector('#scrollback');
     const input = document.querySelector('#shell-input');
@@ -182,7 +193,28 @@
     function blank() { scrollback.append(el('div','half-gap')); }
     function pathLabel() { return cwd.startsWith(HOME) ? '~'+cwd.slice(HOME.length) : cwd; }
     function updatePrompt() { cwdLabel.textContent = pathLabel(); }
-    function showPrompt() { terminal.scrollTop = terminal.scrollHeight; }
+    function syncScroll() {
+      const maximum=Math.max(0,terminal.scrollHeight-terminal.clientHeight);
+      scrollbar.hidden=maximum===0;
+      scrollbar.tabIndex=maximum?0:-1;
+      if(!maximum)return;
+      const height=scrollbar.clientHeight;
+      const size=Math.max(10,height*terminal.clientHeight/terminal.scrollHeight);
+      scrollThumb.style.height=size+'px';
+      scrollThumb.style.top=(height-size)*terminal.scrollTop/maximum+'px';
+      scrollbar.setAttribute('aria-valuenow',String(Math.round(100*terminal.scrollTop/maximum)));
+    }
+    let dragOffset=null;
+    function dragScroll(y) { const track=scrollbar.getBoundingClientRect();const thumb=scrollThumb.getBoundingClientRect();const travel=track.height-thumb.height;if(travel>0){const ratio=Math.max(0,Math.min(1,(y-track.top-dragOffset)/travel));terminal.scrollTop=ratio*(terminal.scrollHeight-terminal.clientHeight);syncScroll();} }
+    scrollbar.addEventListener('pointerdown',event=>{const thumb=scrollThumb.getBoundingClientRect();dragOffset=event.target===scrollThumb?event.clientY-thumb.top:thumb.height/2;scrollbar.setPointerCapture(event.pointerId);dragScroll(event.clientY);event.preventDefault();});
+    scrollbar.addEventListener('pointermove',event=>{if(dragOffset!==null)dragScroll(event.clientY);});
+    scrollbar.addEventListener('pointerup',()=>{dragOffset=null;});
+    scrollbar.addEventListener('pointercancel',()=>{dragOffset=null;});
+    scrollbar.addEventListener('keydown',event=>{const steps={ArrowUp:-32,ArrowDown:32,PageUp:-terminal.clientHeight,PageDown:terminal.clientHeight,Home:-terminal.scrollHeight,End:terminal.scrollHeight};if(event.key in steps){event.preventDefault();terminal.scrollTop+=steps[event.key];}});
+    terminal.addEventListener('scroll',syncScroll,{passive:true});
+    const scrollObserver=new ResizeObserver(syncScroll);scrollObserver.observe(terminal);scrollObserver.observe(initial);scrollObserver.observe(scrollback);
+    splitPane.addEventListener('click',()=>splitPane.focus({preventScroll:true}));
+    function showPrompt() { terminal.scrollTop = terminal.scrollHeight;syncScroll(); }
     function clear() { initial.hidden = true; scrollback.replaceChildren(); }
     function home() { clear(); initial.hidden = false; terminal.scrollTop = 0; }
     function resolve(path='') {
