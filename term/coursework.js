@@ -1,5 +1,13 @@
 import {el,validUrl} from './dom.js';
 
+// Normalize text keys and physical key codes (including IME key events).
+export function normalizePickerKey(key,code) {
+  const normalized=key.length===1?key.toLowerCase():key;
+  if(['h','j','k','l','q','c','Enter','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Tab'].includes(normalized))return normalized;
+  const physical={KeyH:'h',KeyJ:'j',KeyK:'k',KeyL:'l',KeyQ:'q',KeyC:'c'};
+  return physical[code]||normalized;
+}
+
 // Navigation is independent of the DOM so keyboard semantics can be tested.
 export function pickerAction(key,index,length,ctrlKey=false) {
   if(key==='Escape'||key==='q'||key==='h'||key==='ArrowLeft'||(ctrlKey&&key.toLowerCase()==='c'))return {type:'exit'};
@@ -18,15 +26,7 @@ export function browseCoursework({term,assignments,path,open}) {
     const list=el('div','coursework-tui-list');
     list.setAttribute('role','listbox');list.setAttribute('aria-label','Coursework');list.tabIndex=0;
     const footer=el('div','coursework-tui-footer');
-    const mode=el('span','coursework-tui-mode','NORMAL');
-    const keys=el('div','coursework-tui-keys');
-    for(const [key,action] of [['j/k ↑/↓','move'],['l/→/Enter','open'],['h/← q/Esc','back']]){
-      const hint=el('span','coursework-tui-hint');
-      hint.append(el('span','accent',key),document.createTextNode(' '+action));
-      keys.append(hint);
-    }
-    const counter=el('span','dim coursework-tui-counter');
-    footer.append(mode,keys,counter);
+    for(const key of ['h/←','j/↓','k/↑','l/→/Enter','Esc/q'])footer.append(el('span','coursework-tui-hint',key));
     screen.append(header,list,footer);
     let index=0,release;
     const rows=assignments.map((item,i)=>{
@@ -47,7 +47,6 @@ export function browseCoursework({term,assignments,path,open}) {
       rows.forEach((row,i)=>row.setAttribute('aria-selected',String(i===index)));
       if(rows.length)list.setAttribute('aria-activedescendant',rows[index].id);
       else list.removeAttribute('aria-activedescendant');
-      counter.textContent=(rows.length?index+1:0)+'/'+rows.length;
     }
     function select(i){
       index=i;render();
@@ -58,20 +57,28 @@ export function browseCoursework({term,assignments,path,open}) {
       if(item&&validUrl(item.url))open(item);
     }
     function finish(){
+      document.removeEventListener('keydown',onKey,true);
       release();resolve();
     }
-    screen.addEventListener('keydown',event=>{
-      const action=pickerAction(event.key,index,rows.length,event.ctrlKey);
-      if(event.key==='Tab'){event.preventDefault();list.focus({preventScroll:true});return;}
+    function onKey(event){
+      const active=document.activeElement;
+      // Do not intercept a different active split window.
+      if(active!==document.body&&active!==document.documentElement&&!term.frame.contains(active))return;
+      if(event.metaKey||event.altKey)return;
+      const key=normalizePickerKey(event.key,event.code);
+      if(event.ctrlKey&&key!=='c')return;
+      const action=pickerAction(key,index,rows.length,event.ctrlKey);
+      if(key==='Tab'){event.preventDefault();list.focus({preventScroll:true});return;}
       if(!action)return;
       event.preventDefault();event.stopPropagation();
       if(action.type==='exit')finish();
       else if(action.type==='open')openSelected();
       else select(action.index);
-    });
+    }
     screen.addEventListener('click',()=>list.focus({preventScroll:true}));
     // Let the terminal own focus while the TUI is active, not the shell prompt.
     render();
     release=term.takeOver(screen,list);
+    document.addEventListener('keydown',onKey,true);
   });
 }

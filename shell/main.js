@@ -3,7 +3,7 @@ import {commands,commandList,dispatch} from './registry.js';
 import {parse} from './parser.js';
 import {el,validUrl} from '../term/dom.js';
 import {renderNeofetch} from '../term/neofetch.js';
-import {browseCoursework} from '../term/coursework.js';
+import {browseCoursework} from '../term/coursework.js?v=coursework-status-2';
 
 export async function startShell({config,readText,term,wm}) {
   const {shell,theme}=config,HOME=shell.home;

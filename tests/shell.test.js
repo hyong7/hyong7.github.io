@@ -5,7 +5,7 @@ import {FileSystem, PATH} from '../shell/fs.js';
 import {commands,commandList,dispatch} from '../shell/registry.js';
 import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
-import {pickerAction} from '../term/coursework.js';
+import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -93,4 +93,13 @@ test('coursework awaits the TUI and preserves plain pipeline output',async()=>{
   finish();assert.equal((await command).code,0);
   const result=await dispatch(['coursework'],{...c,direct:false});
   assert.equal(result.stdout,'assignment-01  [not published]\n');
+});
+
+test('coursework normalizes hjkl across Caps Lock and IME key events',()=>{
+  for(const key of ['h','j','k','l','q']){
+    assert.equal(normalizePickerKey(key.toUpperCase(),'Key'+key.toUpperCase()),key);
+    assert.equal(normalizePickerKey('Process','Key'+key.toUpperCase()),key);
+    assert.equal(normalizePickerKey('Unidentified','Key'+key.toUpperCase()),key);
+  }
+  assert.equal(normalizePickerKey('ArrowRight','ArrowRight'),'ArrowRight');
 });
