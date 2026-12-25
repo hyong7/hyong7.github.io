@@ -1,0 +1,10 @@
+{
+  "courses": [
+    {"id": "intro-ai", "name": "人工智能导论", "status": "open-access"},
+    {"id": "computer-networks", "name": "计算机网络", "status": "archived"},
+    {"id": "computer-vision", "name": "计算机视觉", "status": "archived"},
+    {"id": "ml-algorithms", "name": "机器学习算法设计与分析", "status": "archived"},
+    {"id": "intelligent-project", "name": "综合智能项目实践", "status": "archived"},
+    {"id": "data-structures", "name": "数据结构", "status": "archived"}
+  ]
+}

@@ -1,4 +1,5 @@
 import {el,cmd,validUrl} from './dom.js';
+import {isOpenAccess} from '../shell/coursework.js?v=courses-1';
 import '../assets/tux.js';
 
 const icons=new URL('../assets/icons/',import.meta.url);
@@ -12,14 +13,13 @@ function tail(label,icon) {
   return span;
 }
 
-export function renderAssignments(container,assignments) {
+export function renderCourses(container,courses) {
   container.replaceChildren();
-  for(const item of assignments) {
+  for(const course of courses) {
     const row=el('div','line entry');
     row.append(document.createTextNode('  '));
-    if(validUrl(item.url)) {
-      row.append(cmd(item.name,'open '+item.name),document.createTextNode(' ↗'));
-    } else row.append(cmd(item.name,'open '+item.name),document.createTextNode('  '),el('span','dim','[not published]'));
+    if(isOpenAccess(course))row.append(cmd(course.name,'coursework '+course.id));
+    else row.append(document.createTextNode(course.name));
     container.append(row);
   }
 }
@@ -40,7 +40,7 @@ function renderEntry(entry) {
   return row;
 }
 
-export function renderNeofetch(container,config,theme,assignments) {
+export function renderNeofetch(container,config,theme,courses) {
   const layout=el('div','fetch-layout');
   const penguin=el('pre','tux-art');
   penguin.setAttribute('role','img');
@@ -54,8 +54,8 @@ export function renderNeofetch(container,config,theme,assignments) {
   const work=el('div','fetch-coursework'),label=el('div','line');
   const button=cmd(config.coursework.label,config.coursework.command);
   button.classList.add('fetch-key');label.append(button,el('span','fetch-key',':'));
-  const list=el('div');list.dataset.assignmentList='';
-  renderAssignments(list,assignments);work.append(label,list);info.append(work);
+  const list=el('div');list.dataset.courseList='';
+  renderCourses(list,courses);work.append(label,list);info.append(work);
   const shell=el('div','line');shell.append(el('span','fetch-key',config.shell.label+':'),document.createTextNode(' '));
   config.shell.commands.forEach((command,i)=>{
     if(i)shell.append(document.createTextNode(', '));shell.append(cmd(command,command));

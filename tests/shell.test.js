@@ -5,6 +5,7 @@ import {FileSystem, PATH} from '../shell/fs.js';
 import {commands,commandList,dispatch} from '../shell/registry.js';
 import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
+import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 import {readerAction} from '../wm/reader.js';
 
@@ -14,9 +15,10 @@ const HOME=config.shell.home;
 async function context(cwd=HOME){
   const fs=new FileSystem(path=>readFile(new URL('../'+path,import.meta.url),'utf8'),commandList,HOME,cwd);
   for(const [path,text] of config.documents)fs.add('/'+path,text);
-  await fs.loadDocuments();
+  const courses=buildCourses(config.coursework,await fs.loadDocuments());
+  const assignments=courses.flatMap(course=>course.assignments);
   const calls=[];
-  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,history:['neofetch'],assignments:[{name:'assignment-01',url:''}],direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(){calls.push('coursework');}},calls};
+  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
 }
 test('each command has an independent module; builtins are not fake executables',async()=>{
   const c=await context();
@@ -93,13 +95,12 @@ test('homepage commands retain their UI behavior and conditional test status',as
 
 test('open and bare test use the same split window method',async()=>{
   const c=await context();
-  const item={name:'assignment-02',url:'https://hyong7.github.io/content/coursework/assignment-02.html'};
-  c.assignments.push(item);
+  const item=c.assignments.find(x=>x.name==='assignment-02');
   assert.equal((await dispatch(['open'],c)).code,0);
   assert.equal((await dispatch(['test'],c)).code,0);
   assert.equal((await dispatch(['open','assignment-02'],c)).code,0);
   assert.equal((await dispatch(['open',item.url],c)).code,0);
-  assert.equal((await dispatch(['open','assignment-01'],c)).code,1);
+  assert.equal((await dispatch(['open','assignment-03'],c)).code,1);
   assert.equal((await dispatch(['test'],{...c,direct:false})).code,1);
   assert.deepEqual(c.calls,['split','split',item,{name:item.url,url:item.url}]);
 });
@@ -111,6 +112,8 @@ test('neofetch plain text uses the same configured profile as the terminal',asyn
   assert(output.stdout.includes(config.neofetch.name+'@'+config.neofetch.host));
   for(const {label,value} of config.neofetch.entries)assert(output.stdout.includes(label+': '+value));
   assert(!output.stdout.includes('Time-series'));
+  for(const course of c.courses)assert(output.stdout.includes('  '+course.name+'\n'));
+  assert(!/assignment-\d|archived|open access/.test(output.stdout));
   assert.equal((await dispatch(['neofetch'],{...c,direct:false})).stdout,output.stdout);
 });
 
@@ -118,6 +121,8 @@ test('coursework picker supports hjkl, arrows, Enter and exit',()=>{
   for(const key of ['j','ArrowDown'])assert.deepEqual(pickerAction(key,0,3),{type:'select',index:1});
   for(const key of ['k','ArrowUp'])assert.deepEqual(pickerAction(key,2,3),{type:'select',index:1});
   for(const key of ['h','ArrowLeft','q','Escape'])assert.deepEqual(pickerAction(key,1,3),{type:'exit'});
+  for(const key of ['h','ArrowLeft'])assert.deepEqual(pickerAction(key,1,3,false,true),{type:'back'});
+  for(const key of ['q','Escape'])assert.deepEqual(pickerAction(key,1,3,false,true),{type:'exit'});
   for(const key of ['l','ArrowRight','Enter'])assert.deepEqual(pickerAction(key,1,3),{type:'open',index:1});
   assert.deepEqual(pickerAction('j',2,3),{type:'select',index:2});
   assert.deepEqual(pickerAction('k',0,3),{type:'select',index:0});
@@ -130,7 +135,28 @@ test('coursework awaits the TUI and preserves plain pipeline output',async()=>{
   await Promise.resolve();assert.equal(ended,false);
   finish();assert.equal((await command).code,0);
   const result=await dispatch(['coursework'],{...c,direct:false});
-  assert.equal(result.stdout,'assignment-01  [not published]\n');
+  assert.equal(result.stdout,c.courses.map(course=>course.name+'  ['+(isOpenAccess(course)?'open access':'archived')+']').join('\n')+'\n');
+});
+
+test('course catalog exposes only Introduction to AI and nests its assignments',async()=>{
+  const c=await context();
+  assert.deepEqual(c.courses.map(course=>course.name),['人工智能导论','计算机网络','计算机视觉','机器学习算法设计与分析','综合智能项目实践','数据结构']);
+  const accessible=c.courses.filter(isOpenAccess);
+  assert.equal(accessible.length,1);
+  assert.equal(accessible[0].id,'intro-ai');
+  assert.deepEqual(accessible[0].assignments.map(x=>x.name),['assignment-01','assignment-02','assignment-03']);
+  assert(c.fs.exists('~/coursework/intro-ai/assignment-01.md'));
+  assert(c.fs.exists('/etc/coursework.json'));
+  assert.equal((await dispatch(['coursework','intro-ai'],c)).code,0);
+  assert.deepEqual(c.calls,['intro-ai']);
+  const plain=await dispatch(['coursework','intro-ai'],{...c,direct:false});
+  assert.match(plain.stdout,/assignment-01  https:\/\//);
+  assert.match(plain.stdout,/assignment-03  \[not published\]/);
+  for(const course of c.courses.filter(course=>!isOpenAccess(course))){
+    assert.deepEqual(course.assignments,[]);
+    assert.equal((await dispatch(['coursework',course.id],c)).code,1);
+    assert.equal((await dispatch(['coursework',course.id],{...c,direct:false})).stdout,'');
+  }
 });
 
 test('coursework normalizes hjkl across Caps Lock and IME key events',()=>{

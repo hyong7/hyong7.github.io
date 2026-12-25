@@ -2,10 +2,10 @@
 
 A standalone static homepage, with a profile, coursework index, and a small browser-based shell.
 
-`index.html` is only the application host. `main.js` loads the three JSON configuration files in `etc/`: `neofetch.json` is the single source for the interactive and plain-text neofetch output; `theme.json` owns colors, font family and ANSI palette; `shell.json` owns startup, username and metadata. `term/` handles rendering and scrolling; `wm/` handles window layout, focus and splitting; `styles/` contains CSS; `assets/` contains fonts, icons and the Tux animation. The shell maps these three configuration files into the read-only virtual `/etc`.
+`index.html` is only the application host. `main.js` loads configuration files in `etc/`: `neofetch.json` defines profile information; `coursework.json` defines courses and their access status; `theme.json` owns colors, font family and ANSI palette; `shell.json` owns startup, username and metadata. `term/` handles rendering and scrolling; `wm/` handles window layout, focus and splitting; `styles/` contains CSS; `assets/` contains fonts, icons and the Tux animation. The shell maps these configuration files into the read-only virtual `/etc`.
 
 Documents live in `content/` and are mapped into `/home/yung` in the shell.
-Edit `content/profile.md` for the profile, or replace `Not published yet.` with the external URL in the appropriate `content/coursework/assignment-*.md` file. GitHub Pages generates the document index automatically on deployment.
+Edit `content/profile.md` for the profile, or replace `Not published yet.` with the external URL in the appropriate `content/coursework/<course-id>/assignment-*.md` file. Set the course status to `open-access` in `etc/coursework.json` to enable its assignment list. Existing published HTML URLs are unchanged. GitHub Pages generates the document index automatically on deployment.
 
 To preview locally, run `python scripts/build-content-index.py` after adding or removing documents, then serve the repository with `python -m http.server` and open http://localhost:8000/.
 

@@ -7,7 +7,7 @@ export async function readText(path) {
 }
 
 export async function loadConfig(read=readText) {
-  const names=['shell','neofetch','theme'];
+  const names=['shell','neofetch','theme','coursework'];
   const config={};
   const documents=await Promise.all(names.map(async name=>{
     const path='etc/'+name+'.json';

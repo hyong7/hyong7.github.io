@@ -1,7 +1,7 @@
-import {readText,loadConfig,applyTheme} from './shell/config.js';
+import {readText,loadConfig,applyTheme} from './shell/config.js?v=courses-1';
 import {createTerminal} from './term/view.js';
 import {createWorkspace} from './wm/manager.js?v=reader-1';
-import {startShell} from './shell/main.js?v=bio-1';
+import {startShell} from './shell/main.js?v=courses-1';
 
 async function main() {
   const config = await loadConfig(readText);

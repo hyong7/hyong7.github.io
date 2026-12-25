@@ -1,9 +1,9 @@
 import {FileSystem,PATH} from './fs.js?v=root-cwd-1';
-import {commands,commandList,dispatch} from './registry.js?v=bio-1';
+import {commands,commandList,dispatch} from './registry.js?v=courses-1';
 import {parse} from './parser.js';
-import {validUrl} from '../term/dom.js';
-import {renderNeofetch} from '../term/neofetch.js?v=split-open-1';
-import {browseCoursework} from '../term/coursework.js?v=reader-1';
+import {buildCourses,isOpenAccess} from './coursework.js?v=courses-1';
+import {renderNeofetch} from '../term/neofetch.js?v=courses-1';
+import {browseCoursework} from '../term/coursework.js?v=courses-1';
 
 export async function startShell({config,readText,term,wm}) {
   const {shell,theme}=config,HOME=shell.home;
@@ -11,20 +11,17 @@ export async function startShell({config,readText,term,wm}) {
   const {focusWindow,open,reveal}=wm;
   const fs=new FileSystem(readText,commandList,shell.home,shell.cwd);
   for(const [path,text] of config.documents)fs.add('/'+path,text);
-  const history=[],assignments=[];
+  const history=[],assignments=[],courses=[];
   let historyIndex=0,lastStatus=0;
   async function loadContent(){
-    for(const [relative,text] of await fs.loadDocuments()){
-      const match=relative.match(/^coursework\/(assignment-[^/]+)\.md$/);
-      if(match)assignments.push({name:match[1],url:text.split(/\r?\n/).map(x=>x.trim()).find(validUrl)||''});
-    }
-    assignments.sort((a,b)=>a.name.localeCompare(b.name));
+    courses.push(...buildCourses(config.coursework,await fs.loadDocuments()));
+    assignments.push(...courses.flatMap(course=>course.assignments));
   }
   function pathLabel(){return fs.cwd===HOME||fs.cwd.startsWith(HOME+'/')?'~'+fs.cwd.slice(HOME.length):fs.cwd;}
   function updatePrompt(){cwdLabel.textContent=pathLabel();}
   function echoPrompt(raw){term.echoPrompt(raw,pathLabel());}
-  function neofetch(){renderNeofetch(scrollback,config.neofetch,theme,assignments);}
-  function showAssignments(){return browseCoursework({term,assignments,path:'~/coursework',open});}
+  function neofetch(){renderNeofetch(scrollback,config.neofetch,theme,courses);}
+  function showAssignments(course){return browseCoursework({term,courses,path:'~/coursework',open,initialCourse:course});}
   function home(){clear();echoPrompt('neofetch');neofetch();terminal.scrollTop=0;}
   const ui={clear,home,showAssignments,updatePrompt,neofetch,open};
   let running=false;
@@ -37,7 +34,7 @@ export async function startShell({config,readText,term,wm}) {
       const pipeline=parse(raw,{HOME,PATH,USER:shell.user,SHELL:shell.name,PWD:fs.cwd,OLDPWD:fs.previous,'?':lastStatus});
       let stdout='';
       for(const argv of pipeline){
-        const output=await dispatch(argv,{fs,home:HOME,user:shell.user,shellName:shell.name,neofetch:config.neofetch,history,assignments,ui,stdin:stdout,direct:pipeline.length===1});
+        const output=await dispatch(argv,{fs,home:HOME,user:shell.user,shellName:shell.name,neofetch:config.neofetch,history,assignments,courses,ui,stdin:stdout,direct:pipeline.length===1});
         if(output.stderr)print(output.stderr,'output dim');
         stdout=output.stdout;lastStatus=output.code;
       }
@@ -50,6 +47,7 @@ export async function startShell({config,readText,term,wm}) {
     const prefix=words.at(-1);
     if(words.length===1&&!prefix.includes('/'))return [...commands.keys()].sort();
     if(words[0]==='open'&&!prefix.includes('/'))return assignments.map(a=>a.name);
+    if(words[0]==='coursework'&&!prefix.includes('/'))return courses.filter(isOpenAccess).map(course=>course.id);
     const slash=prefix.lastIndexOf('/'),dir=slash<0?'.':prefix.slice(0,slash+1),stem=slash<0?'':prefix.slice(0,slash+1);
     if(!fs.isDirectory(dir))return [];
     return fs.list(dir).map(a=>stem+a.name+(a.dir?'/':''));

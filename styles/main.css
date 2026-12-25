@@ -80,7 +80,7 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
 .fetch-tail { display: inline-block; white-space: nowrap; }
 .fetch-logo { display: inline-block; width: 1em; height: 1em; margin-left: .25em; vertical-align: -.15em; object-fit: contain; }
 .fetch-coursework { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 .5ch; }
-.fetch-coursework [data-assignment-list] { min-width: 0; flex: 1 1 23ch; }
+.fetch-coursework [data-course-list] { min-width: 0; flex: 1 1 23ch; }
 .fetch-coursework .entry { margin: 0; }
 .fetch-key.cmd { color: var(--accent); font-weight: 700; }
 .fetch-colors { margin-top: 1.25em; }
