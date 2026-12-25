@@ -20,8 +20,8 @@ the split pane, and bare `open` toggles the pane. Bare `test` is an alias
 for that toggle; `test EXPRESSION` evaluates a condition. `tmux` opens an
 interactive second shell; `tmux -c "open assignment-01"` launches a command
 in its own pane, which closes when the command exits. The coursework picker
-uses the same command. Press `Ctrl-b` then `x` to close the second pane or
-`Ctrl-b` then `o` to switch focus. This is a two-pane, browser-based tmux-style
+uses the same command. Press `Esc` in a shell pane or `Ctrl-b` then `x` to
+close the second pane. `Ctrl-b` then `o` switches focus. This is a two-pane, browser-based tmux-style
 implementation rather than the native tmux server.
 
 Run `npm test` to exercise the command modules without a browser.

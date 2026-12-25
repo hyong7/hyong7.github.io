@@ -1,6 +1,6 @@
 import {el} from '../term/dom.js';
 import {mountReader} from './reader.js?v=tmux-1';
-import {createPrefix} from './tmux.js?v=tmux-1';
+import {createPrefix,shouldExitOnEscape} from './tmux.js?v=tmux-esc-1';
 
 export function createWorkspace(root,term) {
   const {frame:terminalFrame,focus,showPrompt,syncScroll}=term;
@@ -29,7 +29,13 @@ export function createWorkspace(root,term) {
     else if(action==='right')focusWindow('side');
     return true;
   }
-  document.addEventListener('keydown',onPrefix,true);
+  document.addEventListener('keydown',event=>{
+    if(onPrefix(event)||!session)return;
+    const hasUpperProgram=activeWindow==='side'?(!!session.reader||session.term.isTakenOver()):term.isTakenOver();
+    if(shouldExitOnEscape(event,hasUpperProgram)){
+      event.preventDefault();event.stopPropagation();close();
+    }
+  },true);
   document.addEventListener('pointerdown',event=>{
     if(terminalFrame.contains(event.target))activeWindow='terminal';
     else if(session&&splitPane.contains(event.target))activeWindow='side';

@@ -1,5 +1,5 @@
 import {FileSystem,PATH} from './fs.js?v=root-cwd-1';
-import {commands,commandList,dispatch} from './registry.js?v=tmux-1';
+import {commands,commandList,dispatch} from './registry.js?v=tmux-esc-1';
 import {parse} from './parser.js';
 import {result} from './args.js';
 import {buildCourses,isOpenAccess} from './coursework.js?v=courses-1';

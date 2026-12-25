@@ -8,7 +8,7 @@ import {loadConfig} from '../shell/config.js';
 import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 import {readerAction} from '../wm/reader.js';
-import {createPrefix} from '../wm/tmux.js';
+import {createPrefix,shouldExitOnEscape} from '../wm/tmux.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -65,7 +65,7 @@ test('bio replaces the profile command and remains accessible from root',async()
   assert.equal((await dispatch(['bio'],c)).stdout,doc);
   assert.equal((await dispatch(['/bin/bio'],c)).stdout,doc);
   assert.equal((await dispatch(['profile'],c)).code,127);
-  assert.deepEqual(config.neofetch.shell.commands,['help','bio']);
+  assert.deepEqual(config.neofetch.shell.commands,['coursework','help','bio']);
   assert(config.neofetch.entries.some(entry=>entry.command==='bio'&&entry.value==='bio'));
 });
 test('GNU-style option parsing and pipeline output',async()=>{
@@ -214,4 +214,12 @@ test('tmux prefix closes or switches panes without stealing ordinary keys',()=>{
   assert.equal(prefix.key({key:'ArrowLeft'}),'left');
   assert.equal(prefix.key({key:'b',ctrlKey:true}),'prefix');
   prefix.reset();assert.equal(prefix.key({key:'x'}),null);
+});
+
+test('tmux Esc falls back to pane exit only at shell level',()=>{
+  assert.equal(shouldExitOnEscape({key:'Escape'},false),true);
+  assert.equal(shouldExitOnEscape({key:'Escape'},true),false);
+  assert.equal(shouldExitOnEscape({key:'Escape',defaultPrevented:true},false),false);
+  assert.equal(shouldExitOnEscape({key:'Escape',isComposing:true},false),false);
+  assert.equal(shouldExitOnEscape({key:'q'},false),false);
 });

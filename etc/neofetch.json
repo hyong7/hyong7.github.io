@@ -50,6 +50,7 @@
   "shell": {
     "label": "This page doubles as a shell. Try",
     "commands": [
+      "coursework",
       "help",
       "bio"
     ]
