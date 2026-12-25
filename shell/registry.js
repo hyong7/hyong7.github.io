@@ -11,7 +11,7 @@ import echo from '../bin/echo.js';
 import whoami from '../bin/whoami.js';
 import help from '../bin/help.js';
 import history from '../bin/history.js';
-import profile from '../bin/profile.js';
+import bio from '../bin/bio.js';
 import coursework from '../bin/coursework.js';
 import home from '../bin/home.js';
 import neofetch from '../bin/neofetch.js';
@@ -19,7 +19,7 @@ import clear from '../bin/clear.js';
 import open from '../bin/open.js?v=split-open-1';
 import test from '../bin/test.js?v=split-open-1';
 import {result} from './args.js';
-export const commands = new Map([cat,wc,ls,grep,head,tail,tree,cd,pwd,echo,whoami,help,history,profile,coursework,home,neofetch,clear,open,test].map(c=>[c.name,c]));
+export const commands = new Map([cat,wc,ls,grep,head,tail,tree,cd,pwd,echo,whoami,help,history,bio,coursework,home,neofetch,clear,open,test].map(c=>[c.name,c]));
 export const commandList=[...commands.values()];
 export const usage=cmd=>'Usage: '+cmd.usage+'\n'+cmd.summary+'\n';
 export function lookup(name,fs){

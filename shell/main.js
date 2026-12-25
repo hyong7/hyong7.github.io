@@ -1,5 +1,5 @@
 import {FileSystem,PATH} from './fs.js?v=root-cwd-1';
-import {commands,commandList,dispatch} from './registry.js?v=split-open-1';
+import {commands,commandList,dispatch} from './registry.js?v=bio-1';
 import {parse} from './parser.js';
 import {validUrl} from '../term/dom.js';
 import {renderNeofetch} from '../term/neofetch.js?v=split-open-1';

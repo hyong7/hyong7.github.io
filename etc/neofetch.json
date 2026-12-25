@@ -32,9 +32,9 @@
       "icon": "vim.svg"
     },
     {
-      "label": "Profile",
-      "value": "profile",
-      "command": "profile"
+      "label": "Bio",
+      "value": "bio",
+      "command": "bio"
     },
     {
       "label": "GitHub",
@@ -48,11 +48,10 @@
     "command": "coursework"
   },
   "shell": {
-    "label": "Shell",
+    "label": "This page doubles as a shell. Try",
     "commands": [
       "help",
-      "tree",
-      "cat ~/profile.md | wc -l"
+      "bio"
     ]
   }
 }

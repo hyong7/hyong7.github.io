@@ -1,5 +1,5 @@
 home                            Show the homepage
-profile                         Display personal profile
+bio                             Display personal biography
 coursework                      Browse coursework (TUI)
 ls [-aAld1Fh] [FILE...]          List directory contents
 cd [-LP] [DIRECTORY]             Change working directory

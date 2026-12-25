@@ -53,6 +53,17 @@ test('homepage starts at the filesystem root and retains a real HOME',async()=>{
   assert.equal((await dispatch(['cd','/bin'],c)).code,0);
   assert.equal((await dispatch(['./whoami'],c)).stdout,'yung\n');
 });
+test('bio replaces the profile command and remains accessible from root',async()=>{
+  const c=await context(config.shell.cwd);
+  assert(c.fs.exists('/bin/bio'));
+  assert(!c.fs.exists('/bin/profile'));
+  const doc=await c.fs.read(HOME+'/profile.md');
+  assert.equal((await dispatch(['bio'],c)).stdout,doc);
+  assert.equal((await dispatch(['/bin/bio'],c)).stdout,doc);
+  assert.equal((await dispatch(['profile'],c)).code,127);
+  assert.deepEqual(config.neofetch.shell.commands,['help','bio']);
+  assert(config.neofetch.entries.some(entry=>entry.command==='bio'&&entry.value==='bio'));
+});
 test('GNU-style option parsing and pipeline output',async()=>{
   const c=await context();
   const a=await dispatch(['cat','-n','profile.md'],c);
