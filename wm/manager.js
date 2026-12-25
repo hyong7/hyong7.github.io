@@ -1,26 +1,42 @@
 import {el} from '../term/dom.js';
-import {mountReader} from './reader.js?v=reader-1';
+import {mountReader} from './reader.js?v=tmux-1';
+import {createPrefix} from './tmux.js?v=tmux-1';
 
 export function createWorkspace(root,term) {
   const {frame:terminalFrame,focus,showPrompt,syncScroll}=term;
   const workspace=el('div','workspace');workspace.id='workspace';
   const splitPane=el('section','split-pane');splitPane.id='split-pane';
-  splitPane.setAttribute('aria-hidden','true');splitPane.tabIndex=-1;
+  splitPane.setAttribute('aria-hidden','true');
   workspace.append(terminalFrame,splitPane);root.append(workspace);
-  let activeWindow='terminal',unmountReader=null;
+  const prefix=createPrefix();
+  let activeWindow='terminal',session=null;
+
   function focusWindow(name=activeWindow) {
-    activeWindow=name==='side'&&workspace.classList.contains('split')?'side':'terminal';
-    if(activeWindow==='side')splitPane.focus({preventScroll:true});
-    else focus();
+    activeWindow=name==='side'&&session?'side':'terminal';
+    if(activeWindow==='side'){
+      if(session.reader)session.reader.pane.focus({preventScroll:true});
+      else session.term.focus();
+    }else focus();
   }
-  splitPane.addEventListener('click',()=>focusWindow('side'));
+  function onPrefix(event){
+    if(!session||event.defaultPrevented)return false;
+    const action=prefix.key(event);
+    if(!action)return false;
+    event.preventDefault();event.stopPropagation();
+    if(action==='close')close();
+    else if(action==='switch')focusWindow(activeWindow==='side'?'terminal':'side');
+    else if(action==='left')focusWindow('terminal');
+    else if(action==='right')focusWindow('side');
+    return true;
+  }
+  document.addEventListener('keydown',onPrefix,true);
   document.addEventListener('pointerdown',event=>{
     if(terminalFrame.contains(event.target))activeWindow='terminal';
-    else if(workspace.classList.contains('split')&&splitPane.contains(event.target))activeWindow='side';
+    else if(session&&splitPane.contains(event.target))activeWindow='side';
   },true);
   document.addEventListener('focusin',event=>{
     if(terminalFrame.contains(event.target))activeWindow='terminal';
-    else if(workspace.classList.contains('split')&&splitPane.contains(event.target))activeWindow='side';
+    else if(session&&splitPane.contains(event.target))activeWindow='side';
     else focusWindow();
   });
   document.addEventListener('focusout',()=>queueMicrotask(()=>{
@@ -28,33 +44,58 @@ export function createWorkspace(root,term) {
   }));
   document.addEventListener('click',event=>{if(!workspace.contains(event.target))focusWindow();});
   window.addEventListener('blur',()=>{
-    if(splitPane.contains(document.activeElement))activeWindow='side';
+    if(session&&splitPane.contains(document.activeElement))activeWindow='side';
   });
   window.addEventListener('focus',()=>{
-    if(splitPane.contains(document.activeElement)){activeWindow='side';return;}
+    if(session&&splitPane.contains(document.activeElement)){activeWindow='side';return;}
     focusWindow();
   });
-  
-  function close(){
-    unmountReader?.();unmountReader=null;
+
+  function isCurrent(token){return session===token;}
+  function hasPane(){return session!==null;}
+  function close(token=session){
+    if(!token||!isCurrent(token))return;
+    session=null;prefix.reset();
+    token.reader?.finish();
+    token.onClose?.();token.term.dispose();
     workspace.classList.remove('split');
-    splitPane.setAttribute('aria-hidden','true');splitPane.replaceChildren();
+    splitPane.setAttribute('aria-hidden','true');
+    splitPane.replaceChildren();
     focusWindow('terminal');setTimeout(showPrompt,320);
   }
-  function open(target) {
-    if(!target&&workspace.classList.contains('split')){close();return;}
-    unmountReader?.();unmountReader=null;
-    workspace.classList.add('split');
+  function split(sideTerm,onClose){
+    close();
+    const token={term:sideTerm,onClose,reader:null};
+    session=token;
+    splitPane.replaceChildren(sideTerm.frame);
     splitPane.setAttribute('aria-hidden','false');
-    if(target){
-      unmountReader=mountReader(splitPane,target,close);
+    workspace.classList.add('split');
+    focusWindow('side');
+    setTimeout(()=>{if(isCurrent(token)){sideTerm.syncScroll();syncScroll();}},320);
+    return token;
+  }
+  function read(token,target){
+    if(!isCurrent(token))return Promise.resolve('');
+    token.reader?.finish();
+    return new Promise(resolve=>{
+      const pane=el('section','reader-pane');pane.tabIndex=-1;
+      token.term.frame.hidden=true;splitPane.append(pane);
+      let unmount,finished=false;
+      function finish(){
+        if(finished)return;finished=true;
+        unmount?.();pane.remove();token.reader=null;token.term.frame.hidden=false;
+        if(isCurrent(token))focusWindow('side');
+        resolve('');
+      }
+      token.reader={pane,finish};
+      unmount=mountReader(pane,target,finish,onPrefix);
+      pane.addEventListener('click',event=>{if(event.target===pane||event.target.closest('.reader-footer'))focusWindow('side');});
       focusWindow('side');
-    }else splitPane.replaceChildren(el('div','line','test'));
-    setTimeout(showPrompt,320);
+    });
   }
   function reveal(){
     if(workspace.classList.contains('ready'))return;
     workspace.classList.add('ready');syncScroll();focusWindow('terminal');
   }
-  return {focusWindow,open,reveal};
+  return {focusWindow,split,read,close,hasPane,isCurrent,reveal};
 }

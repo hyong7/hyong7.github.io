@@ -8,6 +8,7 @@ import {loadConfig} from '../shell/config.js';
 import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 import {readerAction} from '../wm/reader.js';
+import {createPrefix} from '../wm/tmux.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -18,11 +19,12 @@ async function context(cwd=HOME){
   const courses=buildCourses(config.coursework,await fs.loadDocuments());
   const assignments=courses.flatMap(course=>course.assignments);
   const calls=[];
-  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
+  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},tmux(command){calls.push(['tmux',command]);return '';},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
 }
 test('each command has an independent module; builtins are not fake executables',async()=>{
   const c=await context();
-  assert.equal(commands.size,20);
+  assert.equal(commands.size,21);
+  assert(c.fs.exists('/bin/tmux'));
   assert(c.fs.exists('/bin/ls'));
   assert(c.fs.exists('/etc/neofetch.json'));
   assert(c.fs.exists('/bin/pwd'));
@@ -177,4 +179,39 @@ test('reader supports hjkl, arrows, exit, uppercase and IME keys',()=>{
   for(const key of ['q','Q','Escape'])assert.deepEqual(readerAction(key),{type:'quit'});
   assert.deepEqual(readerAction('Unidentified','KeyQ'),{type:'quit'});
   assert.equal(readerAction('Enter'),null);
+});
+
+test('tmux dispatches a quoted command, or starts an interactive shell',async()=>{
+  const c=await context();
+  assert.equal((await dispatch(['tmux'],c)).code,0);
+  const [[...argv]]=parse('tmux -c "open assignment-01"');
+  assert.equal((await dispatch(argv,c)).code,0);
+  assert.deepEqual(c.calls,[['tmux',undefined],['tmux','open assignment-01']]);
+  assert.equal((await dispatch(['tmux','-c'],c)).code,2);
+  assert.equal((await dispatch(['tmux','-c',''],c)).code,2);
+  assert.equal((await dispatch(['tmux','foo'],c)).code,2);
+  assert.equal((await dispatch(['tmux'],{...c,direct:false})).code,2);
+});
+
+test('open waits for its reader process to finish',async()=>{
+  const c=await context();let finish;
+  c.ui.open=()=>new Promise(resolve=>{finish=resolve;});
+  let exited=false;
+  const command=dispatch(['open','assignment-01'],c).then(output=>{exited=true;return output;});
+  await Promise.resolve();assert.equal(exited,false);
+  finish();assert.equal((await command).code,0);
+});
+
+test('tmux prefix closes or switches panes without stealing ordinary keys',()=>{
+  const prefix=createPrefix();
+  assert.equal(prefix.key({key:'x'}),null);
+  assert.equal(prefix.key({key:'b',ctrlKey:true}),'prefix');
+  assert.equal(prefix.key({key:'x'}),'close');
+  assert.equal(prefix.key({key:'o'}),null);
+  assert.equal(prefix.key({key:'b',ctrlKey:true}),'prefix');
+  assert.equal(prefix.key({key:'o'}),'switch');
+  assert.equal(prefix.key({key:'b',ctrlKey:true}),'prefix');
+  assert.equal(prefix.key({key:'ArrowLeft'}),'left');
+  assert.equal(prefix.key({key:'b',ctrlKey:true}),'prefix');
+  prefix.reset();assert.equal(prefix.key({key:'x'}),null);
 });

@@ -14,6 +14,11 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
   gap: 0;
+  background: var(--terminal);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, .48), 0 12px 30px rgba(0, 0, 0, .34);
   opacity: 0;
   transition: width .3s ease, grid-template-columns .3s ease, gap .3s ease, opacity 150ms ease-out;
 }
@@ -21,21 +26,17 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
 .workspace.split {
   width: calc(100% - 24px);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 0;
 }
-.terminal-frame { position: relative; min-width: 0; min-height: 0; height: 100%; border-radius: 10px; }
-.terminal-frame, .split-pane {
-  box-shadow: 0 3px 9px rgba(0, 0, 0, .48), 0 12px 30px rgba(0, 0, 0, .34);
-}
-.terminal-frame:focus-within, .split-pane:focus-within { outline: 1px solid var(--accent); outline-offset: 2px; }
+.workspace:focus-within { outline: 1px solid var(--accent); outline-offset: 2px; }
+.terminal-frame { position: relative; min-width: 0; min-height: 0; height: 100%; }
 .terminal {
   --terminal-pad-x: 21px;
   width: 100%;
   height: 100%;
   min-width: 0;
   margin: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 0;
   background: var(--terminal);
   padding: 18px var(--terminal-pad-x) 22px;
   overflow-y: auto;
@@ -55,17 +56,16 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
   visibility: hidden;
   opacity: 0;
   background: var(--terminal);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 0;
   color: var(--fg);
   transition: opacity .25s ease;
 }
-.split-pane > .line { padding: 18px 21px; }
+.reader-pane { height: 100%; min-height: 0; min-width: 0; outline: none; }
 .split-page { display: block; width: 100%; height: 100%; border: 0; }
-.split-pane.reader-active { display: flex; flex-direction: column; }
+.reader-pane.reader-active { display: flex; flex-direction: column; }
 .reader-active .split-page { flex: 1 1 0; height: auto; min-height: 0; }
 .reader-active .reader-footer { margin: 0; padding: .4em 12px; flex: none; }
-.workspace.split .split-pane { visibility: visible; opacity: 1; }
+.workspace.split .split-pane { visibility: visible; opacity: 1; border-left: 1px solid var(--green); }
 .line, .output, pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dim { color: var(--muted); }
 .accent, .prompt-user { color: var(--accent); }
@@ -102,22 +102,22 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .prompt { display: flex; align-items: baseline; gap: .55ch; min-height: 1.55em; }
 .prompt-prefix { flex: none; white-space: nowrap; }
 .input-wrap { position: relative; flex: 1; min-width: 1em; }
-#shell-input { display: block; width: 100%; min-height: 1.55em; padding: 0; margin: 0; font: inherit; color: var(--fg); border: 0; outline: none; background: transparent; border-radius: 0; caret-color: var(--fg); }
-#shell-input:placeholder-shown { caret-color: transparent; }
+.shell-input { display: block; width: 100%; min-height: 1.55em; padding: 0; margin: 0; font: inherit; color: var(--fg); border: 0; outline: none; background: transparent; border-radius: 0; caret-color: var(--fg); }
+.shell-input:placeholder-shown { caret-color: transparent; }
 .cursor { display: none; position: absolute; left: 0; top: .17em; width: .64em; height: 1.17em; background: var(--cursor); pointer-events: none; }
-#shell-input:placeholder-shown + .cursor { display: block; opacity: .8; }
-#shell-input:focus:placeholder-shown + .cursor { animation: blink 1.15s steps(1, end) infinite; opacity: 1; }
+.shell-input:placeholder-shown + .cursor { display: block; opacity: .8; }
+.shell-input:focus:placeholder-shown + .cursor { animation: blink 1.15s steps(1, end) infinite; opacity: 1; }
 @keyframes blink { 50% { opacity: 0; } }
 ::selection { color: var(--fg); background: var(--selection); }
 @media (max-width: 600px) {
   body { font-size: 16px; line-height: 1.25; }
   .workspace, .workspace.split { width: calc(100% - 8px); height: calc(100dvh - 8px); margin: 4px auto; }
-  .workspace.split { gap: 8px; }
+  .workspace.split { gap: 0; }
   .terminal { --terminal-pad-x: 14px; width: 100%; height: 100%; margin: 0; padding: max(15px, env(safe-area-inset-top)) var(--terminal-pad-x) max(18px, env(safe-area-inset-bottom)); }
   .art { font-size: clamp(8px, 2.8vw, 13px); line-height: 1.35; }
   .tux-art { font-size: clamp(7px, 2.05vw, 10.5px); }
 }
-@media (prefers-reduced-motion: reduce) { #shell-input:focus:placeholder-shown + .cursor { animation: none; } .workspace, .split-pane { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .shell-input:focus:placeholder-shown + .cursor { animation: none; } .workspace, .split-pane { transition: none; } }
 
 /* Alternate terminal screen, with a single ranger-style reverse-video list. */
 .terminal.tui-active { padding-bottom: 0; }

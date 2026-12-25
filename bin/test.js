@@ -1,5 +1,5 @@
 import {result,UsageError} from '../shell/args.js';
-import open from './open.js?v=split-open-1';
+import open from './open.js?v=tmux-1';
 export default {name:'test',builtin:true,external:true,usage:'test [EXPRESSION]',summary:'Evaluate an expression.',async run(ctx,argv){
   if(!argv.length){if(ctx.direct)return open.run(ctx,[]);return result('',1);}
   const a=[...argv];if(a[0]==='--')a.shift();

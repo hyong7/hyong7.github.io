@@ -6,7 +6,8 @@ cd [-LP] [DIRECTORY]             Change working directory
 pwd [-LP]                       Print working directory
 tree [-ad] [-L N] [DIR]          List directory tree
 cat [-nbsET] [FILE...]           Concatenate files
-open ASSIGNMENT                  Open coursework link
+open [ASSIGNMENT|URL]            Open a page in a tmux pane
+tmux [-c SHELL-COMMAND]          Split; Ctrl-b x close, Ctrl-b o switch
 wc [-lwmcL] [FILE...]            Count input
 grep [-invcFExwHhq] PATTERN     Search matching lines
 head / tail [-n N|-c N]         Slice input

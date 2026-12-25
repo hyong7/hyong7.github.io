@@ -16,7 +16,12 @@ commands to `/bin` and documents to `/home/yung`; `cd` or `cd ~` returns home.
 quoted arguments, environment variable expansion, and GNU-style option
 parsing. It is a browser shell implementing a subset of GNU/POSIX behavior,
 not GNU Coreutils itself. `open ASSIGNMENT` (or `open URL`) displays a page in
-the split window, and bare `open` toggles the window. Bare `test` is an alias
-for that toggle; `test EXPRESSION` evaluates a condition.
+the split pane, and bare `open` toggles the pane. Bare `test` is an alias
+for that toggle; `test EXPRESSION` evaluates a condition. `tmux` opens an
+interactive second shell; `tmux -c "open assignment-01"` launches a command
+in its own pane, which closes when the command exits. The coursework picker
+uses the same command. Press `Ctrl-b` then `x` to close the second pane or
+`Ctrl-b` then `o` to switch focus. This is a two-pane, browser-based tmux-style
+implementation rather than the native tmux server.
 
 Run `npm test` to exercise the command modules without a browser.

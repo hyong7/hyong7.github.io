@@ -1,7 +1,7 @@
 import {el} from './dom.js';
-import {attachScrollbar} from './scrollbar.js';
+import {attachScrollbar} from './scrollbar.js?v=tmux-1';
 
-export function createTerminal(shell) {
+export function createTerminal(shell,suffix='') {
   const template=document.createElement('template');
   template.innerHTML=`<div class="terminal-frame">
   <main id="terminal" class="terminal">
@@ -9,7 +9,7 @@ export function createTerminal(shell) {
     <div id="scrollback" role="log" aria-live="polite"></div>
     <form id="shell-form" class="prompt" autocomplete="off">
       <label for="shell-input" class="prompt-prefix"><span class="prompt-user"></span><span class="prompt-path" id="cwd">~</span><span class="dim">$</span></label>
-      <span class="input-wrap"><input id="shell-input" aria-label="Terminal command" placeholder=" " autocomplete="off" autocapitalize="off" spellcheck="false"><span class="cursor" aria-hidden="true"></span></span>
+      <span class="input-wrap"><input id="shell-input" class="shell-input" aria-label="Terminal command" placeholder=" " autocomplete="off" autocapitalize="off" spellcheck="false"><span class="cursor" aria-hidden="true"></span></span>
     </form>
   </main>
   <div id="terminal-scrollbar" class="terminal-scrollbar" role="scrollbar" aria-label="Terminal scroll" aria-controls="terminal" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="-1" hidden><span id="terminal-thumb" class="terminal-thumb"></span></div>
@@ -22,8 +22,15 @@ export function createTerminal(shell) {
   const cwdLabel=frame.querySelector('#cwd');
   terminal.setAttribute('aria-label',shell.terminalLabel);
   frame.querySelector('.prompt-user').textContent=shell.user+':';
-  const syncScroll=attachScrollbar({terminal,initial,scrollback,scrollbar:frame.querySelector('#terminal-scrollbar'),
-    scrollThumb:frame.querySelector('#terminal-thumb')});
+  const form=frame.querySelector('#shell-form');
+  const scrollbar=frame.querySelector('#terminal-scrollbar'),scrollThumb=frame.querySelector('#terminal-thumb');
+  const {syncScroll,dispose}=attachScrollbar({terminal,initial,scrollback,scrollbar,scrollThumb});
+  if(suffix){
+    for(const node of frame.querySelectorAll('[id]'))node.id+=suffix;
+    form.querySelector('label').htmlFor=input.id;
+    scrollbar.setAttribute('aria-controls',terminal.id);
+    terminal.setAttribute('aria-label','tmux shell pane');
+  }
   const showPrompt=()=>{terminal.scrollTop=terminal.scrollHeight;syncScroll();};
   function print(s='',cls='output'){if(s!=='')scrollback.append(el('div',cls,String(s).replace(/\n$/,'')));}
   function blank(){scrollback.append(el('div','half-gap'));}
@@ -48,5 +55,5 @@ export function createTerminal(shell) {
       terminal.scrollTop=previousScroll;syncScroll();focus();
     };
   }
-  return {focus,isTakenOver,takeOver,frame,terminal,initial,scrollback,input,form:frame.querySelector('#shell-form'),cwdLabel,syncScroll,showPrompt,print,blank,clear,echoPrompt};
+  return {focus,isTakenOver,takeOver,frame,terminal,initial,scrollback,input,form,cwdLabel,syncScroll,showPrompt,print,blank,clear,echoPrompt,dispose};
 }

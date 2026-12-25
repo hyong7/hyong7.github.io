@@ -16,10 +16,11 @@ import coursework from '../bin/coursework.js?v=courses-1';
 import home from '../bin/home.js';
 import neofetch from '../bin/neofetch.js?v=courses-1';
 import clear from '../bin/clear.js';
-import open from '../bin/open.js?v=split-open-1';
-import test from '../bin/test.js?v=split-open-1';
+import open from '../bin/open.js?v=tmux-1';
+import test from '../bin/test.js?v=tmux-1';
+import tmux from '../bin/tmux.js?v=tmux-1';
 import {result} from './args.js';
-export const commands = new Map([cat,wc,ls,grep,head,tail,tree,cd,pwd,echo,whoami,help,history,bio,coursework,home,neofetch,clear,open,test].map(c=>[c.name,c]));
+export const commands = new Map([cat,wc,ls,grep,head,tail,tree,cd,pwd,echo,whoami,help,history,bio,coursework,home,neofetch,clear,open,test,tmux].map(c=>[c.name,c]));
 export const commandList=[...commands.values()];
 export const usage=cmd=>'Usage: '+cmd.usage+'\n'+cmd.summary+'\n';
 export function lookup(name,fs){

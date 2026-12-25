@@ -11,13 +11,14 @@ export function readerAction(key,code){
   return Object.hasOwn(keys,key)?{type:'scroll',dx:keys[key][0],dy:keys[key][1]}:null;
 }
 
-export function mountReader(pane,target,quit){
+export function mountReader(pane,target,quit,onPrefix=()=>false){
   const page=el('iframe','split-page');
   page.title=target.name;
   const footer=el('div','coursework-tui-footer reader-footer');
   for(const hint of readerHints)footer.append(el('span','coursework-tui-hint',hint));
 
   function onKey(event){
+    if(event.defaultPrevented||onPrefix(event))return;
     if(event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented)return;
     const action=readerAction(event.key,event.code);
     if(!action)return;

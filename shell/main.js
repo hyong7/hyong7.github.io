@@ -1,71 +1,126 @@
 import {FileSystem,PATH} from './fs.js?v=root-cwd-1';
-import {commands,commandList,dispatch} from './registry.js?v=courses-1';
+import {commands,commandList,dispatch} from './registry.js?v=tmux-1';
 import {parse} from './parser.js';
+import {result} from './args.js';
 import {buildCourses,isOpenAccess} from './coursework.js?v=courses-1';
 import {renderNeofetch} from '../term/neofetch.js?v=courses-1';
-import {browseCoursework} from '../term/coursework.js?v=courses-1';
+import {browseCoursework} from '../term/coursework.js?v=tmux-1';
+import {createTerminal} from '../term/view.js?v=tmux-1';
+
+const quote=value=>"'"+String(value).replace(/'/g,"'\\''")+"'";
 
 export async function startShell({config,readText,term,wm}) {
   const {shell,theme}=config,HOME=shell.home;
-  const {terminal,scrollback,input,cwdLabel,form,showPrompt,clear,blank,print}=term;
-  const {focusWindow,open,reveal}=wm;
-  const fs=new FileSystem(readText,commandList,shell.home,shell.cwd);
+  const fs=new FileSystem(readText,commandList,HOME,shell.cwd);
   for(const [path,text] of config.documents)fs.add('/'+path,text);
-  const history=[],assignments=[],courses=[];
-  let historyIndex=0,lastStatus=0;
-  async function loadContent(){
-    courses.push(...buildCourses(config.coursework,await fs.loadDocuments()));
-    assignments.push(...courses.flatMap(course=>course.assignments));
-  }
-  function pathLabel(){return fs.cwd===HOME||fs.cwd.startsWith(HOME+'/')?'~'+fs.cwd.slice(HOME.length):fs.cwd;}
-  function updatePrompt(){cwdLabel.textContent=pathLabel();}
-  function echoPrompt(raw){term.echoPrompt(raw,pathLabel());}
-  function neofetch(){renderNeofetch(scrollback,config.neofetch,theme,courses);}
-  function showAssignments(course){return browseCoursework({term,courses,path:'~/coursework',open,initialCourse:course});}
-  function home(){clear();echoPrompt('neofetch');neofetch();terminal.scrollTop=0;}
-  const ui={clear,home,showAssignments,updatePrompt,neofetch,open};
-  let running=false;
-  const pending=[];
-  async function run(raw){
-    raw=raw.trim();if(!raw)return;
-    if(running){pending.push(raw);return;}
-    running=true;history.push(raw);historyIndex=history.length;echoPrompt(raw);
-    try{
-      const pipeline=parse(raw,{HOME,PATH,USER:shell.user,SHELL:shell.name,PWD:fs.cwd,OLDPWD:fs.previous,'?':lastStatus});
-      let stdout='';
-      for(const argv of pipeline){
-        const output=await dispatch(argv,{fs,home:HOME,user:shell.user,shellName:shell.name,neofetch:config.neofetch,history,assignments,courses,ui,stdin:stdout,direct:pipeline.length===1});
-        if(output.stderr)print(output.stderr,'output dim');
-        stdout=output.stdout;lastStatus=output.code;
+  let documents=[];
+  try{documents=await fs.loadDocuments();}catch(error){console.error(error);}
+  const courses=buildCourses(config.coursework,documents);
+  const assignments=courses.flatMap(course=>course.assignments);
+
+  // Each pane has its own cwd, history, input and foreground command queue.
+  function createSession(term,fs,token=null,signal){
+    const {terminal,scrollback,input,cwdLabel,form,showPrompt,clear,blank,print}=term;
+    const history=[];
+    let historyIndex=0,lastStatus=0,queue=Promise.resolve();
+    const pane=token?'side':'terminal';
+    const alive=()=>!signal?.aborted;
+    function pathLabel(){return fs.cwd===HOME||fs.cwd.startsWith(HOME+'/')?'~'+fs.cwd.slice(HOME.length):fs.cwd;}
+    function updatePrompt(){cwdLabel.textContent=pathLabel();}
+    function echoPrompt(raw){term.echoPrompt(raw,pathLabel());}
+    function neofetch(){renderNeofetch(scrollback,config.neofetch,theme,courses);}
+    function home(){clear();echoPrompt('neofetch');neofetch();terminal.scrollTop=0;}
+    function openCommand(target){return 'open '+quote(target.name);}
+    function startTmux(command){
+      if(token)throw Error('already inside tmux');
+      const childTerm=createTerminal(shell,'-tmux');
+      const childFs=new FileSystem(readText,commandList,HOME,fs.cwd);
+      for(const [path,text] of config.documents)childFs.add('/'+path,text);
+      for(const [path,text] of documents)childFs.add(HOME+'/'+path,text);
+      const controller=new AbortController();
+      const childToken=wm.split(childTerm,()=>controller.abort());
+      const child=createSession(childTerm,childFs,childToken,controller.signal);
+      // A command-driven pane owns the child process lifetime. A bare tmux
+      // stays interactive until its pane is killed with the tmux prefix.
+      if(command!==undefined){
+        void child.run(command).then(output=>{
+          if(!wm.isCurrent(childToken))return;
+          wm.close(childToken);
+          // Preserve ordinary command output after short-lived panes exit.
+          if(output.stderr)print(output.stderr,'output dim');
+          if(output.stdout)print(output.stdout);
+          showPrompt();
+        });
       }
-      if(stdout)print(stdout);
-    }catch(error){lastStatus=error.code||2;print(error.message,'output dim');}
-    if(raw!=='clear'&&raw!=='home')blank();showPrompt();
-    running=false;if(pending.length)run(pending.shift());
+      return '';
+    }
+    function context(direct=true,stdin=''){
+      return {fs,home:HOME,user:shell.user,shellName:shell.name,neofetch:config.neofetch,history,assignments,courses,ui,stdin,direct};
+    }
+    async function open(target){
+      if(token){
+        if(!target){wm.close(token);return '';}
+        return wm.read(token,target);
+      }
+      if(!target){if(wm.hasPane())wm.close();else startTmux();return '';}
+      return dispatch(['tmux','-c',openCommand(target)],context());
+    }
+    function showAssignments(course){
+      return browseCoursework({term,courses,path:'~/coursework',initialCourse:course,signal,
+        open:item=>token?open(item):dispatch(['tmux','-c',openCommand(item)],context())});
+    }
+    const ui={clear,home,showAssignments,updatePrompt,neofetch,open,tmux:startTmux};
+    async function execute(raw){
+      raw=raw.trim();if(!raw||!alive())return result();
+      history.push(raw);historyIndex=history.length;echoPrompt(raw);
+      let stdout='',stderr='';
+      try{
+        const pipeline=parse(raw,{HOME,PATH,USER:shell.user,SHELL:shell.name,PWD:fs.cwd,OLDPWD:fs.previous,'?':lastStatus});
+        for(const argv of pipeline){
+          const output=await dispatch(argv,context(pipeline.length===1,stdout));
+          if(!alive())return result('',130);
+          if(output.stderr){stderr+=output.stderr;print(output.stderr,'output dim');}
+          stdout=output.stdout;lastStatus=output.code;
+        }
+        if(stdout)print(stdout);
+      }catch(error){lastStatus=error.code||2;stderr=error.message+'\\n';if(alive())print(error.message,'output dim');}
+      if(alive()){if(raw!=='clear'&&raw!=='home')blank();showPrompt();}
+      return result(stdout,lastStatus,stderr);
+    }
+    function run(raw){
+      const task=queue.then(()=>execute(raw));queue=task.catch(()=>{});return task;
+    }
+    function completionCandidates(words){
+      const prefix=words.at(-1);
+      if(words.length===1&&!prefix.includes('/'))return [...commands.keys()].sort();
+      if(words[0]==='open'&&!prefix.includes('/'))return assignments.map(a=>a.name);
+      if(words[0]==='coursework'&&!prefix.includes('/'))return courses.filter(isOpenAccess).map(course=>course.id);
+      const slash=prefix.lastIndexOf('/'),dir=slash<0?'.':prefix.slice(0,slash+1),stem=slash<0?'':prefix.slice(0,slash+1);
+      if(!fs.isDirectory(dir))return [];
+      return fs.list(dir).map(a=>stem+a.name+(a.dir?'/':''));
+    }
+    form.addEventListener('submit',event=>{event.preventDefault();const raw=input.value;input.value='';wm.focusWindow(pane);run(raw);});
+    terminal.addEventListener('click',event=>{
+      if(term.isTakenOver())return;
+      const button=event.target.closest('[data-cmd]');
+      if(button){wm.focusWindow(pane);run(button.dataset.cmd);return;}
+      if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())wm.focusWindow(pane);
+    });
+    input.addEventListener('keydown',event=>{
+      if(event.defaultPrevented)return;
+      if(event.key==='ArrowUp'){event.preventDefault();historyIndex=Math.max(0,historyIndex-1);input.value=history[historyIndex]||'';}
+      if(event.key==='ArrowDown'){event.preventDefault();historyIndex=Math.min(history.length,historyIndex+1);input.value=history[historyIndex]||'';}
+      if(event.key==='Tab'){event.preventDefault();if(input.value){const words=input.value.split(/\\s+/);const prefix=words.at(-1);const candidates=completionCandidates(words);const matches=candidates.filter(a=>a.startsWith(prefix));if(matches.length===1){words[words.length-1]=matches[0];input.value=words.join(' ')+(matches[0].endsWith('/')?'':' ');}else if(matches.length>1){echoPrompt(input.value);print(matches.join('  '));showPrompt();}}}
+      if(event.ctrlKey&&event.key.toLowerCase()==='l'){event.preventDefault();clear();}
+      if(event.ctrlKey&&event.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){event.preventDefault();echoPrompt(input.value+'^C');lastStatus=130;input.value='';blank();showPrompt();}
+    });
+    updatePrompt();
+    return {run};
   }
-  function completionCandidates(words){
-    const prefix=words.at(-1);
-    if(words.length===1&&!prefix.includes('/'))return [...commands.keys()].sort();
-    if(words[0]==='open'&&!prefix.includes('/'))return assignments.map(a=>a.name);
-    if(words[0]==='coursework'&&!prefix.includes('/'))return courses.filter(isOpenAccess).map(course=>course.id);
-    const slash=prefix.lastIndexOf('/'),dir=slash<0?'.':prefix.slice(0,slash+1),stem=slash<0?'':prefix.slice(0,slash+1);
-    if(!fs.isDirectory(dir))return [];
-    return fs.list(dir).map(a=>stem+a.name+(a.dir?'/':''));
-  }
-  form.addEventListener('submit',event=>{event.preventDefault();const raw=input.value;input.value='';focusWindow('terminal');run(raw);});
-  terminal.addEventListener('click',event=>{ if(term.isTakenOver())return;const button=event.target.closest('[data-cmd]');if(button){focusWindow('terminal');run(button.dataset.cmd);return;}if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())focusWindow('terminal');});
-  input.addEventListener('keydown',event=>{
-    if(event.key==='ArrowUp'){event.preventDefault();historyIndex=Math.max(0,historyIndex-1);input.value=history[historyIndex]||'';}
-    if(event.key==='ArrowDown'){event.preventDefault();historyIndex=Math.min(history.length,historyIndex+1);input.value=history[historyIndex]||'';}
-    if(event.key==='Tab'){event.preventDefault();if(input.value){const words=input.value.split(/\s+/);const prefix=words.at(-1);const candidates=completionCandidates(words);const matches=candidates.filter(a=>a.startsWith(prefix));if(matches.length===1){words[words.length-1]=matches[0];input.value=words.join(' ')+(matches[0].endsWith('/')?'':' ');}else if(matches.length>1){echoPrompt(input.value);print(matches.join('  '));showPrompt();}}}
-    if(event.ctrlKey&&event.key.toLowerCase()==='l'){event.preventDefault();clear();}
-    if(event.ctrlKey&&event.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){event.preventDefault();echoPrompt(input.value+'^C');lastStatus=130;input.value='';blank();showPrompt();}
-  });
-  
-  try {await loadContent();}catch(error){console.error(error);}
-  updatePrompt();
-  await run(shell.startup);
-  terminal.scrollTop=0;
-  setTimeout(reveal,1500);
-  if(document.fonts?.ready)document.fonts.ready.then(reveal);else reveal();
+
+  const main=createSession(term,fs);
+  await main.run(shell.startup);
+  term.terminal.scrollTop=0;
+  setTimeout(wm.reveal,1500);
+  if(document.fonts?.ready)document.fonts.ready.then(wm.reveal);else wm.reveal();
 }

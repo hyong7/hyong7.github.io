@@ -20,5 +20,5 @@ export function attachScrollbar({terminal,scrollbar,scrollThumb,initial,scrollba
   terminal.addEventListener('scroll',syncScroll,{passive:true});
   const scrollObserver=new ResizeObserver(syncScroll);scrollObserver.observe(terminal);scrollObserver.observe(initial);scrollObserver.observe(scrollback);
   
-  return syncScroll;
+  return {syncScroll,dispose(){scrollObserver.disconnect();terminal.removeEventListener('scroll',syncScroll);}};
 }

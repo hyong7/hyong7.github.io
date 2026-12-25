@@ -21,7 +21,7 @@ export function pickerAction(key,index,length,ctrlKey=false,inCourse=false) {
   return null;
 }
 
-export function browseCoursework({term,courses,path,open,initialCourse}) {
+export function browseCoursework({term,courses,path,open,initialCourse,signal}) {
   return new Promise(resolve=>{
     const screen=el('section','tui-screen coursework-tui');
     const header=el('div','coursework-tui-header',path);
@@ -31,13 +31,13 @@ export function browseCoursework({term,courses,path,open,initialCourse}) {
     for(const hint of ['h/← back','j/↓ down','k/↑ up','l/→/Enter open','Esc/q quit'])footer.append(el('span','coursework-tui-hint',hint));
     screen.append(header,list,footer);
     let course=initialCourse&&isOpenAccess(initialCourse)?initialCourse:null;
-    let courseIndex=course?courses.indexOf(course):0,index=0,release,rows=[];
+    let courseIndex=course?courses.indexOf(course):0,index=0,release,rows=[],finished=false;
     function draw(){
       header.textContent=path+(course?'/'+course.id:'');
       list.replaceChildren();
       rows=(course?course.assignments:courses).map((item,i)=>{
       const row=el('div','coursework-tui-row');
-      row.id='coursework-option-'+i;row.setAttribute('role','option');
+      row.id=term.terminal.id+'-coursework-option-'+i;row.setAttribute('role','option');
       row.append(el('span','coursework-tui-name',item.name));
       if(!course)row.append(el('span',(isOpenAccess(item)?'':'dim ')+'coursework-tui-marker','['+courseStatus(item)+']'));
       else if(validUrl(item.url))row.append(el('span','coursework-tui-marker','↗'));
@@ -71,13 +71,15 @@ export function browseCoursework({term,courses,path,open,initialCourse}) {
       return false;
     }
     function finish(){
+      if(finished)return;finished=true;
       document.removeEventListener('keydown',onKey,true);
+      signal?.removeEventListener('abort',finish);
       release();resolve();
     }
     function onKey(event){
       const active=document.activeElement;
       // Do not intercept a different active split window.
-      if(active!==document.body&&active!==document.documentElement&&!term.frame.contains(active))return;
+      if(event.defaultPrevented||!term.frame.contains(active))return;
       if(event.metaKey||event.altKey)return;
       const key=normalizePickerKey(event.key,event.code);
       if(event.ctrlKey&&key!=='c')return;
@@ -95,5 +97,6 @@ export function browseCoursework({term,courses,path,open,initialCourse}) {
     draw();
     release=term.takeOver(screen,list);
     document.addEventListener('keydown',onKey,true);
+    signal?.addEventListener('abort',finish,{once:true});
   });
 }
