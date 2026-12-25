@@ -6,21 +6,27 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Yung — personal profile and coursework.">
   <title>~yung</title>
+  <link rel="preload" href="fonts/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/IBMPlexMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <style>
+    @font-face { font-family: 'IBM Plex Mono'; src: url('fonts/IBMPlexMono-Regular.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'IBM Plex Mono'; src: url('fonts/IBMPlexMono-Bold.woff2') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'IBM Plex Mono'; src: url('fonts/IBMPlexMono-Italic.woff2') format('woff2'); font-style: italic; font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'IBM Plex Mono'; src: url('fonts/IBMPlexMono-BoldItalic.woff2') format('woff2'); font-style: italic; font-weight: 700; font-display: swap; }
     :root {
       color-scheme: dark;
-      --desktop: #111719;
-      --terminal: #1d2729;
-      --fg: #d9e2df;
-      --muted: #93a7a5;
-      --accent: #8fcec4;
-      --green: #b1d18b;
-      --line: #374547;
-      --mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+      --desktop: #181a1f;
+      --terminal: #282c34;
+      --fg: #eef0f4;
+      --muted: #c5c8c6;
+      --accent: #7aa6da;
+      --green: #b5bd68;
+      --line: rgba(255, 255, 255, .09);
+      --mono: 'IBM Plex Mono', 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Apple Color Emoji', 'Segoe UI Emoji', monospace;
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; overflow: hidden; }
-    body { display: flow-root; background: var(--desktop); color: var(--fg); font: 15.5px/1.55 var(--mono); }
+    body { display: flow-root; background: var(--desktop); color: var(--fg); font: 16px/1.25 var(--mono); letter-spacing: 0; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-feature-settings: 'liga' 1, 'calt' 1; }
     .workspace {
       width: min(880px, calc(100% - 32px));
       height: calc(100dvh - 26px);
@@ -29,8 +35,10 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
       gap: 0;
-      transition: width .3s ease, grid-template-columns .3s ease, gap .3s ease;
+      opacity: 0;
+      transition: width .3s ease, grid-template-columns .3s ease, gap .3s ease, opacity 150ms ease-out;
     }
+    .workspace.ready { opacity: 1; }
     .workspace.split {
       width: min(1500px, calc(100% - 32px));
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -76,13 +84,13 @@
     .accent, .prompt-user { color: var(--accent); }
     .green, .prompt-path { color: var(--green); }
     .heading { color: var(--accent); font-weight: 700; }
-    .art { color: #e0e9e7; white-space: pre; overflow: hidden; font-weight: 700; line-height: 1.35; margin: 17px 0; }
+    .art { color: var(--fg); white-space: pre; overflow: hidden; font-weight: 700; line-height: 1.25; margin: 17px 0; }
     a, button.cmd { color: var(--fg); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; font: inherit; }
     a:hover, button.cmd:hover { color: var(--accent); text-decoration-style: solid; }
     button.cmd { display: inline; border: 0; background: none; padding: 0; cursor: pointer; }
     a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); outline-offset: 2px; }
-    .rule { height: 1px; width: min(280px, 65%); background: #62726f; margin: 5px 0 16px; }
-    .quote { border-left: 1px solid #738482; padding-left: 14px; margin-left: 3px; }
+    .rule { height: 1px; width: min(280px, 65%); background: #666666; margin: 5px 0 16px; }
+    .quote { border-left: 1px solid #666666; padding-left: 14px; margin-left: 3px; }
     .gap { height: 1.55em; }
     .half-gap { height: .7em; }
     .entry { margin-bottom: .25em; }
@@ -93,13 +101,13 @@
     .input-wrap { position: relative; flex: 1; min-width: 1em; }
     #shell-input { display: block; width: 100%; min-height: 1.55em; padding: 0; margin: 0; font: inherit; color: var(--fg); border: 0; outline: none; background: transparent; border-radius: 0; caret-color: var(--fg); }
     #shell-input:placeholder-shown { caret-color: transparent; }
-    .cursor { display: none; position: absolute; left: 0; top: .17em; width: .64em; height: 1.17em; background: var(--fg); pointer-events: none; }
+    .cursor { display: none; position: absolute; left: 0; top: .17em; width: .64em; height: 1.17em; background: #ffffff; pointer-events: none; }
     #shell-input:placeholder-shown + .cursor { display: block; opacity: .8; }
     #shell-input:focus:placeholder-shown + .cursor { animation: blink 1.15s steps(1, end) infinite; opacity: 1; }
     @keyframes blink { 50% { opacity: 0; } }
-    ::selection { color: var(--terminal); background: var(--accent); }
+    ::selection { color: var(--fg); background: #3e4451; }
     @media (max-width: 600px) {
-      body { font-size: 13px; line-height: 1.65; }
+      body { font-size: 16px; line-height: 1.25; }
       .workspace, .workspace.split { width: 100%; height: 100dvh; margin: 0; }
       .workspace.split { gap: 8px; }
       .terminal { width: 100%; height: 100%; margin: 0; border-width: 0; border-radius: 0; padding: max(15px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
@@ -265,7 +273,9 @@
       if(event.ctrlKey&&event.key.toLowerCase()==='l'){event.preventDefault();clear();}
       if(event.ctrlKey&&event.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){event.preventDefault();echoPrompt(input.value+'^C');input.value='';blank();showPrompt();}
     });
-    if(window.matchMedia('(pointer: fine)').matches)input.focus({preventScroll:true});
+    function reveal(){if(workspace.classList.contains('ready'))return;workspace.classList.add('ready');syncScroll();if(window.matchMedia('(pointer: fine)').matches)input.focus({preventScroll:true});}
+    setTimeout(reveal,1500);
+    if(document.fonts?.ready)document.fonts.ready.then(reveal);else reveal();
   </script>
 </body>
 </html>
