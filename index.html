@@ -86,9 +86,19 @@
     .heading { color: var(--accent); font-weight: 700; }
     .art { color: var(--fg); white-space: pre; overflow: hidden; font-weight: 700; line-height: 1.25; margin: 17px 0; }
     .fetch-layout { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 20px; margin-top: 8px; }
-    .tux-art { flex: 0 0 auto; width: 46ch; max-width: 100%; min-height: 24em; margin: 0; color: var(--fg); white-space: pre; overflow: hidden; font-family: var(--mono); font-weight: 400; font-size: 13.5px; line-height: 1; }
+    .tux-art { flex: 0 0 auto; width: 72ch; max-width: 100%; min-height: 40em; margin: 0; color: var(--fg); white-space: pre; overflow: hidden; font-family: var(--mono); font-weight: 400; font-size: 10.5px; line-height: 1; }
     .fetch-info { flex: 1 1 300px; min-width: 0; }
-    .workspace.split .tux-art { font-size: clamp(8px, 1.5vw, 13.5px); }
+    .fetch-name, .fetch-key { color: var(--accent); font-weight: 700; }
+    .fetch-separator { color: var(--fg); margin-bottom: .25em; }
+    .fetch-info .line { overflow-wrap: anywhere; }
+    .fetch-coursework { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 .5ch; }
+    .fetch-coursework [data-assignment-list] { min-width: 0; flex: 1 1 23ch; }
+    .fetch-coursework .entry { margin: 0; }
+    .fetch-key.cmd { color: var(--accent); font-weight: 700; }
+    .fetch-colors { margin-top: 1.25em; }
+    .ansi-row { display: flex; flex-wrap: nowrap; height: 1.25em; }
+    .ansi-row span { display: block; width: 3ch; background: var(--ansi); }
+    .workspace.split .tux-art { font-size: clamp(6px, 1vw, 10.5px); }
     a, button.cmd { color: var(--fg); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; font: inherit; }
     a:hover, button.cmd:hover { color: var(--accent); text-decoration-style: solid; }
     button.cmd { display: inline; border: 0; background: none; padding: 0; cursor: pointer; }
@@ -116,7 +126,7 @@
       .workspace.split { gap: 8px; }
       .terminal { width: 100%; height: 100%; margin: 0; padding: max(15px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
       .art { font-size: clamp(8px, 2.8vw, 13px); line-height: 1.35; }
-      .tux-art { font-size: clamp(9px, 3.1vw, 13.5px); }
+      .tux-art { font-size: clamp(7px, 2.05vw, 10.5px); }
     }
     @media (prefers-reduced-motion: reduce) { #shell-input:focus:placeholder-shown + .cursor { animation: none; } .workspace, .split-pane { transition: none; } }
   </style>
@@ -130,24 +140,20 @@
     <div class="fetch-layout">
       <pre class="tux-art" role="img" aria-label="Rotating Linux Tux" aria-live="off"></pre>
       <div class="fetch-info">
-      <div class="line heading"># Yung</div>
-      <div class="rule"></div>
-      <div class="line"><strong>Artificial Intelligence Undergraduate</strong> · Soochow University</div>
-      <div class="line dim">Class of 2027</div>
-      <div class="gap"></div>
-      <div class="quote">
-        <div class="line"><button class="cmd" type="button" data-cmd="profile">Profile</button> · <button class="cmd" type="button" data-cmd="coursework">Coursework</button> · <a href="https://github.com/hyong7" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
-        <div class="half-gap"></div>
-        <div class="line">Interests: Time-series forecasting</div>
-        <div class="line">Environment: Arch Linux / Niri / Neovim</div>
-      </div>
-      <div class="gap"></div>
-      <div class="line heading">## Coursework</div>
-      <div class="half-gap"></div>
-      <div data-assignment-list></div>
-      <div class="gap"></div>
-      <div class="line dim">This page is also a shell. Try: <button class="cmd" type="button" data-cmd="help">help</button>, <button class="cmd" type="button" data-cmd="tree">tree</button>, <button class="cmd" type="button" data-cmd="cat profile.md | wc -l">cat profile.md | wc -l</button>.</div>
-      <div class="gap"></div>
+      <div class="line fetch-name">贺咏琪<span class="dim">@home</span></div>
+      <div class="line fetch-separator">------------</div>
+      <div class="line"><span class="fetch-key">University:</span> Soochow University</div>
+      <div class="line"><span class="fetch-key">Major:</span> Artificial Intelligence</div>
+      <div class="line"><span class="fetch-key">Class:</span> 2027</div>
+      <div class="line"><span class="fetch-key">Interests:</span> Time-series forecasting</div>
+      <div class="line"><span class="fetch-key">OS:</span> Arch Linux</div>
+      <div class="line"><span class="fetch-key">WM:</span> Niri</div>
+      <div class="line"><span class="fetch-key">Editor:</span> Neovim</div>
+      <div class="line"><span class="fetch-key">Profile:</span> <button class="cmd" type="button" data-cmd="profile">profile</button></div>
+      <div class="line"><span class="fetch-key">GitHub:</span> <a href="https://github.com/hyong7" target="_blank" rel="noopener noreferrer">hyong7 ↗</a></div>
+      <div class="fetch-coursework"><div class="line"><button class="cmd fetch-key" type="button" data-cmd="coursework">Coursework</button><span class="fetch-key">:</span></div><div data-assignment-list></div></div>
+      <div class="line"><span class="fetch-key">Shell:</span> <button class="cmd" type="button" data-cmd="help">help</button>, <button class="cmd" type="button" data-cmd="tree">tree</button>, <button class="cmd" type="button" data-cmd="cat profile.md | wc -l">cat profile.md | wc -l</button></div>
+      <div class="fetch-colors" role="img" aria-label="ANSI color palette"><div class="ansi-row"><span style="--ansi:#1d1f21"></span><span style="--ansi:#cc6666"></span><span style="--ansi:#b5bd68"></span><span style="--ansi:#f0c674"></span><span style="--ansi:#81a2be"></span><span style="--ansi:#b294bb"></span><span style="--ansi:#8abeb7"></span><span style="--ansi:#c5c8c6"></span></div><div class="ansi-row"><span style="--ansi:#666666"></span><span style="--ansi:#d54e53"></span><span style="--ansi:#b9ca4a"></span><span style="--ansi:#e7c547"></span><span style="--ansi:#7aa6da"></span><span style="--ansi:#c397d8"></span><span style="--ansi:#70c0b1"></span><span style="--ansi:#eaeaea"></span></div></div>
       </div>
     </div>
     </template>
@@ -177,12 +183,14 @@
     const initial = document.querySelector('#initial');
     const scrollback = document.querySelector('#scrollback');
     const input = document.querySelector('#shell-input');
+    const terminalFrame = terminal.closest('.terminal-frame');
+    let activeWindow = 'terminal';
     const cwdLabel = document.querySelector('#cwd');
     const neofetchTemplate = document.querySelector('#neofetch-template');
     const HOME = '/home/yung';
     let cwd = HOME, historyIndex = 0;
     const history = [];
-    const bio = '# Yung\nArtificial Intelligence undergraduate at Soochow University.\nClass of 2027.\nResearch interests: Time-series forecasting.\nEnvironment: Arch Linux, Niri, Neovim.\nGitHub: https://github.com/hyong7\n';
+    const bio = '# 贺咏琪\nArtificial Intelligence undergraduate at Soochow University.\nClass of 2027.\nResearch interests: Time-series forecasting.\nEnvironment: Arch Linux, Niri, Neovim.\nGitHub: https://github.com/hyong7\n';
     const files = new Map([[`${HOME}/profile.md`,bio]]);
     const directories = new Set(['/', '/home', HOME, `${HOME}/coursework`]);
     for (const item of assignments) files.set(`${HOME}/coursework/${item.name}.md`,`${item.name}\n${item.url || 'Not published yet.'}\n`);
@@ -233,7 +241,25 @@
     scrollbar.addEventListener('keydown',event=>{const steps={ArrowUp:-32,ArrowDown:32,PageUp:-terminal.clientHeight,PageDown:terminal.clientHeight,Home:-terminal.scrollHeight,End:terminal.scrollHeight};if(event.key in steps){event.preventDefault();terminal.scrollTop+=steps[event.key];}});
     terminal.addEventListener('scroll',syncScroll,{passive:true});
     const scrollObserver=new ResizeObserver(syncScroll);scrollObserver.observe(terminal);scrollObserver.observe(initial);scrollObserver.observe(scrollback);
-    splitPane.addEventListener('click',()=>splitPane.focus({preventScroll:true}));
+    function focusWindow(name=activeWindow) {
+      activeWindow=name==='side'&&workspace.classList.contains('split')?'side':'terminal';
+      (activeWindow==='side'?splitPane:input).focus({preventScroll:true});
+    }
+    splitPane.addEventListener('click',()=>focusWindow('side'));
+    document.addEventListener('pointerdown',event=>{
+      if(terminalFrame.contains(event.target))activeWindow='terminal';
+      else if(workspace.classList.contains('split')&&splitPane.contains(event.target))activeWindow='side';
+    },true);
+    document.addEventListener('focusin',event=>{
+      if(terminalFrame.contains(event.target))activeWindow='terminal';
+      else if(workspace.classList.contains('split')&&splitPane.contains(event.target))activeWindow='side';
+      else focusWindow();
+    });
+    document.addEventListener('focusout',()=>queueMicrotask(()=>{
+      if(document.hasFocus()&&(document.activeElement===document.body||document.activeElement===document.documentElement))focusWindow();
+    }));
+    document.addEventListener('click',event=>{if(!workspace.contains(event.target))focusWindow();});
+    window.addEventListener('focus',()=>focusWindow());
     function showPrompt() { terminal.scrollTop = terminal.scrollHeight;syncScroll(); }
     function clear() { initial.hidden = true; scrollback.replaceChildren(); }
     function home() { clear(); echoPrompt('neofetch'); renderNeofetch(scrollback); terminal.scrollTop = 0; }
@@ -253,7 +279,7 @@
     function execute(argv, incoming, direct) {
       const [command,...args]=argv, target=args.join(' ');
       switch(command) {
-        case 'test': if(direct){const opened=workspace.classList.toggle('split');splitPane.setAttribute('aria-hidden',String(!opened));setTimeout(showPrompt,320);}return '';
+        case 'test': if(direct){const opened=workspace.classList.toggle('split');splitPane.setAttribute('aria-hidden',String(!opened));if(!opened)focusWindow('terminal');setTimeout(showPrompt,320);}return '';
         case 'help': return help;
         case 'home': if(direct){home();return '';}return bio;
         case 'whoami': return 'yung';
@@ -276,18 +302,18 @@
       }
     }
     function run(raw) { raw=raw.trim();if(!raw)return;history.push(raw);historyIndex=history.length;echoPrompt(raw);try {const pipeline=parse(raw);let text='';for(const argv of pipeline)text=execute(argv,text,pipeline.length===1);if(text)print(text); }catch(error){print(error.message,'output dim');} if(raw!=='clear'&&raw!=='home')blank();showPrompt(); }
-    document.querySelector('#shell-form').addEventListener('submit',event=>{event.preventDefault();run(input.value);input.value='';input.focus({preventScroll:true});});
-    terminal.addEventListener('click',event=>{ const button=event.target.closest('[data-cmd]');if(button){run(button.dataset.cmd);input.focus({preventScroll:true});return;}if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())input.focus({preventScroll:true});});
+    document.querySelector('#shell-form').addEventListener('submit',event=>{event.preventDefault();run(input.value);input.value='';focusWindow('terminal');});
+    terminal.addEventListener('click',event=>{ const button=event.target.closest('[data-cmd]');if(button){run(button.dataset.cmd);focusWindow('terminal');return;}if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())focusWindow('terminal');});
     input.addEventListener('keydown',event=>{
       if(event.key==='ArrowUp'){event.preventDefault();historyIndex=Math.max(0,historyIndex-1);input.value=history[historyIndex]||'';}
       if(event.key==='ArrowDown'){event.preventDefault();historyIndex=Math.min(history.length,historyIndex+1);input.value=history[historyIndex]||'';}
-      if(event.key==='Tab'&&input.value){event.preventDefault();const words=input.value.split(/\s+/);const prefix=words.at(-1);const candidates=words.length===1?[...commandNames,'whoami']:words[0]==='open'?assignments.map(a=>a.name):children(cwd).map(a=>a.name+(a.dir?'/':''));const matches=candidates.filter(a=>a.startsWith(prefix));if(matches.length===1){words[words.length-1]=matches[0];input.value=words.join(' ')+' ';}else if(matches.length>1){echoPrompt(input.value);print(matches.join('  '));showPrompt();}}
+      if(event.key==='Tab'){event.preventDefault();if(input.value){const words=input.value.split(/\s+/);const prefix=words.at(-1);const candidates=words.length===1?[...commandNames,'whoami']:words[0]==='open'?assignments.map(a=>a.name):children(cwd).map(a=>a.name+(a.dir?'/':''));const matches=candidates.filter(a=>a.startsWith(prefix));if(matches.length===1){words[words.length-1]=matches[0];input.value=words.join(' ')+' ';}else if(matches.length>1){echoPrompt(input.value);print(matches.join('  '));showPrompt();}}}
       if(event.ctrlKey&&event.key.toLowerCase()==='l'){event.preventDefault();clear();}
       if(event.ctrlKey&&event.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){event.preventDefault();echoPrompt(input.value+'^C');input.value='';blank();showPrompt();}
     });
     run('neofetch');
     terminal.scrollTop=0;
-    function reveal(){if(workspace.classList.contains('ready'))return;workspace.classList.add('ready');syncScroll();if(window.matchMedia('(pointer: fine)').matches)input.focus({preventScroll:true});}
+    function reveal(){if(workspace.classList.contains('ready'))return;workspace.classList.add('ready');syncScroll();focusWindow('terminal');}
     setTimeout(reveal,1500);
     if(document.fonts?.ready)document.fonts.ready.then(reveal);else reveal();
   </script>

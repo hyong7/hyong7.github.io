@@ -4,12 +4,12 @@
   // An original procedural, ray-rendered interpretation of the Linux mascot.
   // Every occupied terminal cell is the nearest intersection with volumetric
   // geometry, projected at the current three-axis orientation.
-  const COLS = 46, ROWS = 24;
+  const COLS = 72, ROWS = 40;
   const ramp = ' .:-=+*#%@';
   const palette = {
-    charcoal: ['#687384','#7b8698','#929eaf','#a9b4c5'],
-    white: ['#788592','#a9b5c4','#dde4ec','#ffffff'],
-    gold: ['#97713c','#be944d','#edbc65','#ffe3a0'],
+    charcoal: ['#596373','#6d798b','#8290a4','#9aa8ba'],
+    white: ['#b4bdca','#d0d7e1','#edf2f7','#ffffff'],
+    gold: ['#a17531','#cf9b42','#f0c674','#ffe3a0'],
     amber: ['#78552a','#ae813e','#e2ac50','#f4ca78'],
     black: ['#26303c','#303c4a','#404d5c','#505a68']
   };
@@ -41,10 +41,10 @@
     primitive([0,-.31,.39],[.55,.78,.34],'white'),
     primitive([-.72,-.28,-.02],[.20,.58,.32],'charcoal',rotate(-.10,0,-.35)),
     primitive([.72,-.28,-.02],[.20,.58,.32],'charcoal',rotate(-.10,0,.35)),
-    primitive([-.20,.805,.46],[.176,.235,.153],'white',rotate(0,-.22,-.08)),
-    primitive([.20,.805,.46],[.176,.235,.153],'white',rotate(0,.22,.08)),
-    primitive([-.153,.815,.590],[.073,.126,.067],'black'),
-    primitive([.153,.815,.590],[.073,.126,.067],'black'),
+    primitive([-.20,.805,.46],[.185,.245,.153],'white',rotate(0,-.22,-.08)),
+    primitive([.20,.805,.46],[.185,.245,.153],'white',rotate(0,.22,.08)),
+    primitive([-.153,.815,.590],[.078,.128,.067],'black'),
+    primitive([.153,.815,.590],[.078,.128,.067],'black'),
     primitive([-.170,.862,.645],[.030,.036,.022],'white'),
     primitive([.135,.862,.645],[.030,.036,.022],'white'),
     primitive([0,.55,.575],[.31,.14,.31],'gold',rotate(.05,0,0)),
@@ -86,7 +86,8 @@
         const normal=unit(apply(rotation,apply(picked.orientation,pos.map((p,i)=>p*picked.normalScale[i]))));
         const brightness=.25+.75*Math.max(0,dot(normal,light));
         const shade=Math.min(3,Math.floor(brightness*4));
-        const density=Math.max(2,Math.min(ramp.length-1,Math.floor(brightness*(ramp.length-1))));
+        const materialBrightness=picked.material==='white'?Math.max(.56,brightness):picked.material==='gold'||picked.material==='amber'?Math.max(.40,brightness):brightness;
+        const density=Math.max(2,Math.min(ramp.length-1,Math.floor(materialBrightness*(ramp.length-1))));
         cells.push({char:picked.material==='black'?'#':ramp[density],color:palette[picked.material][shade],material:picked.material});
       }
       rows.push(cells);
