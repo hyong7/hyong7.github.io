@@ -1,0 +1,18 @@
+home                       Show the homepage
+profile                    Display personal profile
+coursework                 List coursework links
+ls [path]                  List files in a directory
+cd [path]                  Change virtual directory
+pwd                        Print the current directory
+tree [path]                List the virtual file tree
+cat <file>                 Read a file
+open <assignment>          Open its coursework link
+wc [-l|-w|-c]              Count input
+grep [-in] <word> [file]    Search text
+head / tail [-n N] [file]   Slice text lines
+neofetch                   Show environment information
+history                    List command history
+clear                      Clear the screen
+help                       Show commands
+
+Tab completes commands and files. ↑/↓ recalls history. Ctrl-L clears.

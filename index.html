@@ -171,12 +171,7 @@
   </div>
   <script src="tux.js"></script>
   <script>
-    // Fill in each URL once its assignment is published. Do not use placeholder URLs.
-    const assignments = [
-      { name: 'assignment-01', url: '' },
-      { name: 'assignment-02', url: '' },
-      { name: 'assignment-03', url: '' }
-    ];
+    const assignments = [];
     const terminal = document.querySelector('#terminal');
     const workspace = document.querySelector('#workspace');
     const splitPane = document.querySelector('#split-pane');
@@ -192,11 +187,30 @@
     const HOME = '/home/yung';
     let cwd = HOME, historyIndex = 0;
     const history = [];
-    const bio = '# 贺咏琪\nArtificial Intelligence undergraduate at Soochow University.\nClass of 2027.\nResearch interests: Time-series forecasting.\nEnvironment: Arch Linux, Niri, Neovim.\nGitHub: https://github.com/hyong7\n';
-    const files = new Map([[`${HOME}/profile.md`,bio]]);
-    const directories = new Set(['/', '/home', HOME, `${HOME}/coursework`]);
-    for (const item of assignments) files.set(`${HOME}/coursework/${item.name}.md`,`${item.name}\n${item.url || 'Not published yet.'}\n`);
-    const help = 'home                       Show the homepage\nprofile                    Display personal profile\ncoursework                 List coursework links\nls [path]                  List files in a directory\ncd [path]                  Change virtual directory\npwd                        Print the current directory\ntree [path]                List the virtual file tree\ncat <file>                 Read a file\nopen <assignment>          Open its coursework link\nwc [-l|-w|-c]              Count input\ngrep [-in] <word> [file]    Search text\nhead / tail [-n N] [file]   Slice text lines\nneofetch                   Show environment information\nhistory                    List command history\nclear                      Clear the screen\nhelp                       Show commands\n\nTab completes commands and files. ↑/↓ recalls history. Ctrl-L clears.';
+    const files = new Map();
+    const directories = new Set(['/', '/home', HOME]);
+    async function loadContent() {
+      const base = new URL('content/', document.baseURI);
+      async function read(path) {
+        const url = new URL(path.split('/').map(encodeURIComponent).join('/'), base);
+        const response = await fetch(url, {cache: 'no-cache'});
+        if (!response.ok) throw Error(`Cannot read ${path}: HTTP ${response.status}`);
+        return response.text();
+      }
+      const manifest = JSON.parse(await read('manifest.json'));
+      const entries = await Promise.all(manifest.map(async path => [path, await read(path)]));
+      for (const [relative, text] of entries) {
+        const path = `${HOME}/${relative}`;
+        files.set(path, text);
+        for (let parent = path.slice(0, path.lastIndexOf('/')); parent.startsWith(HOME); parent = parent.slice(0, parent.lastIndexOf('/'))) directories.add(parent);
+        const match = relative.match(/^coursework\/(assignment-[^/]+)\.md$/);
+        if (match) {
+          const url = text.split(/\r?\n/).map(line => line.trim()).find(validUrl) || '';
+          assignments.push({name: match[1], url});
+        }
+      }
+      assignments.sort((a,b)=>a.name.localeCompare(b.name));
+    }
     const commandNames = ['home','profile','coursework','ls','cd','pwd','tree','cat','open','wc','grep','head','tail','neofetch','history','clear','help','echo'];
     function el(tag, cls, text) { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node; }
     function cmd(label, command) { const b = el('button','cmd',label); b.type = 'button'; b.dataset.cmd = command; return b; }
@@ -282,10 +296,10 @@
       const [command,...args]=argv, target=args.join(' ');
       switch(command) {
         case 'test': if(direct){const opened=workspace.classList.toggle('split');splitPane.setAttribute('aria-hidden',String(!opened));if(!opened)focusWindow('terminal');setTimeout(showPrompt,320);}return '';
-        case 'help': return help;
-        case 'home': if(direct){home();return '';}return bio;
+        case 'help': return getFile(`${HOME}/help.txt`);
+        case 'home': if(direct){home();return '';}return getFile(`${HOME}/profile.md`);
         case 'whoami': return 'yung';
-        case 'profile': return bio;
+        case 'profile': return getFile(`${HOME}/profile.md`);
         case 'coursework': if(direct){showAssignments();return '';}return assignments.map(item=>item.name+(item.url?'  '+item.url:'  [not published]')).join('\n');
         case 'pwd': return cwd;
         case 'cd': { if(!direct)throw Error('cd cannot be piped.');const path=resolve(target||'~');if(!directories.has(path))throw Error('No such directory: '+target);cwd=path;updatePrompt();return ''; }
@@ -299,7 +313,7 @@
         case 'open': {if(!direct)throw Error('open cannot be piped.');const item=assignments.find(x=>x.name===target||x.name+'.md'===target);if(!item)throw Error('Usage: open assignment-01');if(!validUrl(item.url))return item.name+': not published yet.';const a=el('a','',`Open ${item.name} ↗`);a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';scrollback.append(a);window.open(item.url,'_blank','noopener,noreferrer');return '';}
         case 'clear': if(direct)clear();return '';
         case 'history': return history.map((entry,i)=>`${i+1}  ${entry}`).join('\n');
-        case 'neofetch': if(direct){renderNeofetch(scrollback);return '';}return bio+'\nCoursework\n'+assignments.map(item=>item.name+(item.url?'  '+item.url:'  [not published]')).join('\n');
+        case 'neofetch': if(direct){renderNeofetch(scrollback);return '';}return getFile(`${HOME}/profile.md`)+'\nCoursework\n'+assignments.map(item=>item.name+(item.url?'  '+item.url:'  [not published]')).join('\n');
         default: throw Error('Command not found: '+command+'. Try help.');
       }
     }
@@ -313,11 +327,15 @@
       if(event.ctrlKey&&event.key.toLowerCase()==='l'){event.preventDefault();clear();}
       if(event.ctrlKey&&event.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){event.preventDefault();echoPrompt(input.value+'^C');input.value='';blank();showPrompt();}
     });
-    run('neofetch');
-    terminal.scrollTop=0;
     function reveal(){if(workspace.classList.contains('ready'))return;workspace.classList.add('ready');syncScroll();focusWindow('terminal');}
-    setTimeout(reveal,1500);
-    if(document.fonts?.ready)document.fonts.ready.then(reveal);else reveal();
+    async function start() {
+      try { await loadContent(); } catch (error) { console.error(error); }
+      run('neofetch');
+      terminal.scrollTop=0;
+      setTimeout(reveal,1500);
+      if(document.fonts?.ready)document.fonts.ready.then(reveal);else reveal();
+    }
+    start();
   </script>
 </body>
 </html>
