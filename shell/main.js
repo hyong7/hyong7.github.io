@@ -3,7 +3,7 @@ import {commands,commandList,dispatch} from './registry.js?v=split-open-1';
 import {parse} from './parser.js';
 import {validUrl} from '../term/dom.js';
 import {renderNeofetch} from '../term/neofetch.js?v=split-open-1';
-import {browseCoursework} from '../term/coursework.js?v=split-open-1';
+import {browseCoursework} from '../term/coursework.js?v=reader-1';
 
 export async function startShell({config,readText,term,wm}) {
   const {shell,theme}=config,HOME=shell.home;
@@ -54,8 +54,8 @@ export async function startShell({config,readText,term,wm}) {
     if(!fs.isDirectory(dir))return [];
     return fs.list(dir).map(a=>stem+a.name+(a.dir?'/':''));
   }
-  form.addEventListener('submit',event=>{event.preventDefault();run(input.value);input.value='';focusWindow('terminal');});
-  terminal.addEventListener('click',event=>{ if(term.isTakenOver())return;const button=event.target.closest('[data-cmd]');if(button){run(button.dataset.cmd);focusWindow('terminal');return;}if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())focusWindow('terminal');});
+  form.addEventListener('submit',event=>{event.preventDefault();const raw=input.value;input.value='';focusWindow('terminal');run(raw);});
+  terminal.addEventListener('click',event=>{ if(term.isTakenOver())return;const button=event.target.closest('[data-cmd]');if(button){focusWindow('terminal');run(button.dataset.cmd);return;}if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())focusWindow('terminal');});
   input.addEventListener('keydown',event=>{
     if(event.key==='ArrowUp'){event.preventDefault();historyIndex=Math.max(0,historyIndex-1);input.value=history[historyIndex]||'';}
     if(event.key==='ArrowDown'){event.preventDefault();historyIndex=Math.min(history.length,historyIndex+1);input.value=history[historyIndex]||'';}

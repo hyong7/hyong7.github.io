@@ -36,9 +36,8 @@ export function browseCoursework({term,assignments,path,open}) {
       if(validUrl(item.url))row.append(el('span','coursework-tui-marker','↗'));
       else row.append(el('span','dim coursework-tui-marker','[not published]'));
       row.addEventListener('click',()=>{
-        if(index===i)openSelected();
-        else select(i);
-        list.focus({preventScroll:true});
+        if(index===i){if(!openSelected())list.focus({preventScroll:true});}
+        else {select(i);list.focus({preventScroll:true});}
       });
       list.append(row);
       return row;
@@ -54,7 +53,8 @@ export function browseCoursework({term,assignments,path,open}) {
     }
     function openSelected(){
       const item=assignments[index];
-      if(item&&validUrl(item.url))open(item);
+      if(item&&validUrl(item.url)){open(item);return true;}
+      return false;
     }
     function finish(){
       document.removeEventListener('keydown',onKey,true);
@@ -75,7 +75,7 @@ export function browseCoursework({term,assignments,path,open}) {
       else if(action.type==='open')openSelected();
       else select(action.index);
     }
-    screen.addEventListener('click',()=>list.focus({preventScroll:true}));
+    screen.addEventListener('click',event=>{if(!event.target.closest('.coursework-tui-row'))list.focus({preventScroll:true});});
     // Let the terminal own focus while the TUI is active, not the shell prompt.
     render();
     release=term.takeOver(screen,list);

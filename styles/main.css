@@ -61,6 +61,9 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
 }
 .split-pane > .line { padding: 18px 21px; }
 .split-page { display: block; width: 100%; height: 100%; border: 0; }
+.split-pane.reader-active { display: flex; flex-direction: column; }
+.reader-active .split-page { flex: 1 1 0; height: auto; min-height: 0; }
+.reader-active .reader-footer { margin: 0; padding: .4em 12px; flex: none; }
 .workspace.split .split-pane { visibility: visible; opacity: 1; }
 .line, .output, pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dim { color: var(--muted); }

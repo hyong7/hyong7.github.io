@@ -1,4 +1,5 @@
 import {el} from '../term/dom.js';
+import {mountReader} from './reader.js?v=reader-1';
 
 export function createWorkspace(root,term) {
   const {frame:terminalFrame,focus,showPrompt,syncScroll}=term;
@@ -6,7 +7,7 @@ export function createWorkspace(root,term) {
   const splitPane=el('section','split-pane');splitPane.id='split-pane';
   splitPane.setAttribute('aria-hidden','true');splitPane.tabIndex=-1;
   workspace.append(terminalFrame,splitPane);root.append(workspace);
-  let activeWindow='terminal';
+  let activeWindow='terminal',unmountReader=null;
   function focusWindow(name=activeWindow) {
     activeWindow=name==='side'&&workspace.classList.contains('split')?'side':'terminal';
     if(activeWindow==='side')splitPane.focus({preventScroll:true});
@@ -26,18 +27,29 @@ export function createWorkspace(root,term) {
     if(document.hasFocus()&&(document.activeElement===document.body||document.activeElement===document.documentElement))focusWindow();
   }));
   document.addEventListener('click',event=>{if(!workspace.contains(event.target))focusWindow();});
-  window.addEventListener('focus',()=>focusWindow());
+  window.addEventListener('blur',()=>{
+    if(splitPane.contains(document.activeElement))activeWindow='side';
+  });
+  window.addEventListener('focus',()=>{
+    if(splitPane.contains(document.activeElement)){activeWindow='side';return;}
+    focusWindow();
+  });
   
+  function close(){
+    unmountReader?.();unmountReader=null;
+    workspace.classList.remove('split');
+    splitPane.setAttribute('aria-hidden','true');splitPane.replaceChildren();
+    focusWindow('terminal');setTimeout(showPrompt,320);
+  }
   function open(target) {
-    const opened=target||!workspace.classList.contains('split');
-    workspace.classList.toggle('split',Boolean(opened));
-    splitPane.setAttribute('aria-hidden',String(!opened));
+    if(!target&&workspace.classList.contains('split')){close();return;}
+    unmountReader?.();unmountReader=null;
+    workspace.classList.add('split');
+    splitPane.setAttribute('aria-hidden','false');
     if(target){
-      const page=el('iframe','split-page');
-      page.title=target.name;page.src=target.url;
-      splitPane.replaceChildren(page);
-    }else if(opened)splitPane.replaceChildren(el('div','line','test'));
-    else {splitPane.replaceChildren();focusWindow('terminal');}
+      unmountReader=mountReader(splitPane,target,close);
+      focusWindow('side');
+    }else splitPane.replaceChildren(el('div','line','test'));
     setTimeout(showPrompt,320);
   }
   function reveal(){

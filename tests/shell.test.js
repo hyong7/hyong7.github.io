@@ -6,6 +6,7 @@ import {commands,commandList,dispatch} from '../shell/registry.js';
 import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
+import {readerAction} from '../wm/reader.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -115,4 +116,15 @@ test('coursework normalizes hjkl across Caps Lock and IME key events',()=>{
     assert.equal(normalizePickerKey('Unidentified','Key'+key.toUpperCase()),key);
   }
   assert.equal(normalizePickerKey('ArrowRight','ArrowRight'),'ArrowRight');
+});
+
+test('reader supports hjkl, arrows, exit, uppercase and IME keys',()=>{
+  for(const [letter,arrow,dx,dy] of [['h','ArrowLeft',-1,0],['j','ArrowDown',0,1],['k','ArrowUp',0,-1],['l','ArrowRight',1,0]]){
+    const expected={type:'scroll',dx,dy};
+    for(const key of [letter,letter.toUpperCase(),arrow])assert.deepEqual(readerAction(key),expected);
+    assert.deepEqual(readerAction('Process','Key'+letter.toUpperCase()),expected);
+  }
+  for(const key of ['q','Q','Escape'])assert.deepEqual(readerAction(key),{type:'quit'});
+  assert.deepEqual(readerAction('Unidentified','KeyQ'),{type:'quit'});
+  assert.equal(readerAction('Enter'),null);
 });
