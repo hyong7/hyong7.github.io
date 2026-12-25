@@ -21,11 +21,24 @@
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body { background: var(--desktop); color: var(--fg); font: 15.5px/1.55 var(--mono); }
-    .terminal {
+    .workspace {
       width: min(880px, calc(100% - 32px));
       height: calc(100dvh - 26px);
       min-height: 250px;
       margin: 13px auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+      transition: width .3s ease, grid-template-columns .3s ease;
+    }
+    .workspace.split {
+      width: min(1500px, calc(100% - 32px));
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .terminal {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      margin: 0;
       border: 1px solid var(--line);
       border-radius: 7px;
       background: var(--terminal);
@@ -37,6 +50,22 @@
       scrollbar-width: thin;
       overflow-anchor: none;
     }
+    .split-pane {
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+      visibility: hidden;
+      opacity: 0;
+      background: var(--terminal);
+      border: 1px solid var(--line);
+      border-left: 0;
+      border-radius: 0 7px 7px 0;
+      color: var(--fg);
+      transition: opacity .25s ease;
+    }
+    .split-pane > .line { padding: 18px 21px; }
+    .workspace.split .split-pane { visibility: visible; opacity: 1; }
+    .workspace.split .terminal { border-radius: 7px 0 0 7px; }
     .line, .output, pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
     .dim { color: var(--muted); }
     .accent, .prompt-user { color: var(--accent); }
@@ -66,13 +95,15 @@
     ::selection { color: var(--terminal); background: var(--accent); }
     @media (max-width: 600px) {
       body { font-size: 13px; line-height: 1.65; }
-      .terminal { width: 100%; height: 100dvh; margin: 0; border-width: 0; border-radius: 0; padding: max(15px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
+      .workspace, .workspace.split { width: 100%; height: 100dvh; margin: 0; }
+      .terminal { width: 100%; height: 100%; margin: 0; border-width: 0; border-radius: 0; padding: max(15px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
       .art { font-size: clamp(8px, 2.8vw, 13px); line-height: 1.35; }
     }
-    @media (prefers-reduced-motion: reduce) { #shell-input:focus:placeholder-shown + .cursor { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { #shell-input:focus:placeholder-shown + .cursor { animation: none; } .workspace, .split-pane { transition: none; } }
   </style>
 </head>
 <body>
+  <div id="workspace" class="workspace">
   <main id="terminal" class="terminal" aria-label="Yung's terminal homepage">
     <div id="initial">
       <div class="line heading"># Yung</div>
@@ -106,6 +137,8 @@
       <span class="input-wrap"><input id="shell-input" aria-label="Terminal command" placeholder=" " autocomplete="off" autocapitalize="off" spellcheck="false"><span class="cursor" aria-hidden="true"></span></span>
     </form>
   </main>
+  <section id="split-pane" class="split-pane" aria-hidden="true"><div class="line">test</div></section>
+  </div>
   <script>
     // Fill in each URL once its assignment is published. Do not use placeholder URLs.
     const assignments = [
@@ -114,6 +147,8 @@
       { name: 'assignment-03', url: '' }
     ];
     const terminal = document.querySelector('#terminal');
+    const workspace = document.querySelector('#workspace');
+    const splitPane = document.querySelector('#split-pane');
     const initial = document.querySelector('#initial');
     const scrollback = document.querySelector('#scrollback');
     const input = document.querySelector('#shell-input');
@@ -166,6 +201,7 @@
     function execute(argv, incoming, direct) {
       const [command,...args]=argv, target=args.join(' ');
       switch(command) {
+        case 'test': if(direct){const opened=workspace.classList.toggle('split');splitPane.setAttribute('aria-hidden',String(!opened));setTimeout(showPrompt,320);}return '';
         case 'help': return help;
         case 'home': if(direct){home();return '';}return bio;
         case 'whoami': return 'yung';
