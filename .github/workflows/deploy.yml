@@ -30,6 +30,7 @@ jobs:
           cp -r fonts _site/fonts
           cp -r icons _site/icons
           cp -r content _site/content
+          cp -r bin shell _site/
           python3 scripts/build-content-index.py _site/content
       - uses: actions/upload-pages-artifact@v3
         with:

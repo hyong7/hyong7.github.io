@@ -1,18 +1,21 @@
-home                       Show the homepage
-profile                    Display personal profile
-coursework                 List coursework links
-ls [path]                  List files in a directory
-cd [path]                  Change virtual directory
-pwd                        Print the current directory
-tree [path]                List the virtual file tree
-cat <file>                 Read a file
-open <assignment>          Open its coursework link
-wc [-l|-w|-c]              Count input
-grep [-in] <word> [file]    Search text
-head / tail [-n N] [file]   Slice text lines
-neofetch                   Show environment information
-history                    List command history
-clear                      Clear the screen
-help                       Show commands
+home                            Show the homepage
+profile                         Display personal profile
+coursework                      List coursework links
+ls [-aAld1Fh] [FILE...]          List directory contents
+cd [-LP] [DIRECTORY]             Change working directory
+pwd [-LP]                       Print working directory
+tree [-ad] [-L N] [DIR]          List directory tree
+cat [-nbsET] [FILE...]           Concatenate files
+open ASSIGNMENT                  Open coursework link
+wc [-lwmcL] [FILE...]            Count input
+grep [-invcFExwHhq] PATTERN     Search matching lines
+head / tail [-n N|-c N]         Slice input
+echo [-neE] [STRING...]          Print text
+whoami                          Print user name
+neofetch [--stdout]             Show environment information
+history [N]                     List command history
+clear                           Clear the screen
+help [COMMAND]                  Show command help
+test EXPRESSION                 Evaluate a condition
 
 Tab completes commands and files. ↑/↓ recalls history. Ctrl-L clears.

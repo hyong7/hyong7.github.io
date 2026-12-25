@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {FileSystem, HOME, PATH} from '../shell/fs.js';
+import {commands,commandList,dispatch} from '../shell/registry.js';
+import {parse} from '../shell/parser.js';
+
+async function context(){
+  const fs=new FileSystem(path=>readFile(new URL('../'+path,import.meta.url),'utf8'),commandList);
+  await fs.loadDocuments();
+  const calls=[];
+  return {fs,home:HOME,user:'yung',history:['neofetch'],assignments:[{name:'assignment-01',url:''}],direct:true,stdin:'',ui:{updatePrompt(){},toggleSplit(){calls.push('split');},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(){calls.push('coursework');},openAssignment(){}},calls};
+}
+test('each command has an independent module; builtins are not fake executables',async()=>{
+  const c=await context();
+  assert.equal(commands.size,20);
+  assert(c.fs.exists('/bin/ls'));
+  assert(c.fs.exists('/bin/pwd'));
+  assert(!c.fs.exists('/bin/cd'));
+  assert(!c.fs.exists('/bin/history'));
+  assert((await c.fs.read('/bin/ls')).includes("name:'ls'"));
+  assert.equal((await dispatch(['/bin/whoami'],c)).stdout,'yung\n');
+  assert.equal((await dispatch(['missing'],c)).code,127);
+  assert.equal((await dispatch(['/home/yung/profile.md'],c)).code,126);
+});
+test('files, cwd, PATH and shell expansion',async()=>{
+  const c=await context();
+  assert((await dispatch(['tree','~'],c)).stdout.includes('assignment-03.md'));
+  assert((await dispatch(['tree','/bin'],c)).stdout.includes('ls'));
+  assert.equal((await dispatch(['cd','/bin'],c)).code,0);
+  assert.equal((await dispatch(['./pwd'],c)).stdout,'/bin\n');
+  assert.equal((await dispatch(['cd','-'],c)).stdout,HOME+'\n');
+  assert.deepEqual(parse("echo \"$HOME\" '$PATH' $? | wc -w",{HOME,PATH,'?':1}),[['echo',HOME,'$PATH','1'],['wc','-w']]);
+});
+test('GNU-style option parsing and pipeline output',async()=>{
+  const c=await context();
+  const a=await dispatch(['cat','-n','profile.md'],c);
+  assert.match(a.stdout,/^\s+1\t# /);
+  const raw=await dispatch(['cat','profile.md'],c);
+  assert.equal(raw.stdout,await c.fs.read('profile.md'));
+  const count=await dispatch(['wc','-lw'],{...c,stdin:raw.stdout,direct:false});
+  assert.match(count.stdout,/^6 \d+\n$/);
+  assert.equal((await dispatch(['grep','-in','soochow','profile.md'],c)).stdout,'2:Artificial Intelligence undergraduate at Soochow University.\n');
+  assert.equal((await dispatch(['grep','-F','not here','profile.md'],c)).code,1);
+  assert.equal((await dispatch(['head','--lines=1','profile.md'],c)).stdout,raw.stdout.split('\n')[0]+'\n');
+  assert.equal((await dispatch(['tail','-n1','profile.md'],c)).stdout,'GitHub: https://github.com/hyong7\n');
+  assert.equal((await dispatch(['head','-n','-1'],{...c,stdin:'x\ny\nz\n'})).stdout,'x\ny\n');
+  assert.equal((await dispatch(['cat','--','-'],{...c,stdin:'ok\n'})).stdout,'ok\n');
+  assert.equal((await dispatch(['ls','--invalid'],c)).code,2);
+  assert((await dispatch(['ls','--help'],c)).stdout.includes('Usage: ls'));
+});
+test('homepage commands retain their UI behavior and conditional test status',async()=>{
+  const c=await context();
+  await dispatch(['test'],c);
+  await dispatch(['neofetch'],c);
+  await dispatch(['coursework'],c);
+  assert.deepEqual(c.calls,['split','neofetch','coursework']);
+  assert.equal((await dispatch(['test','-f','profile.md'],c)).code,0);
+  assert.equal((await dispatch(['test','1','-eq','2'],c)).code,1);
+});
