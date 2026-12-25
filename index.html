@@ -85,6 +85,10 @@
     .green, .prompt-path { color: var(--green); }
     .heading { color: var(--accent); font-weight: 700; }
     .art { color: var(--fg); white-space: pre; overflow: hidden; font-weight: 700; line-height: 1.25; margin: 17px 0; }
+    .fetch-layout { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 20px; margin-top: 8px; }
+    .tux-art { flex: 0 0 auto; width: 46ch; max-width: 100%; min-height: 24em; margin: 0; color: var(--fg); white-space: pre; overflow: hidden; font-family: var(--mono); font-weight: 400; font-size: 13.5px; line-height: 1; }
+    .fetch-info { flex: 1 1 300px; min-width: 0; }
+    .workspace.split .tux-art { font-size: clamp(8px, 1.5vw, 13.5px); }
     a, button.cmd { color: var(--fg); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; font: inherit; }
     a:hover, button.cmd:hover { color: var(--accent); text-decoration-style: solid; }
     button.cmd { display: inline; border: 0; background: none; padding: 0; cursor: pointer; }
@@ -112,6 +116,7 @@
       .workspace.split { gap: 8px; }
       .terminal { width: 100%; height: 100%; margin: 0; padding: max(15px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
       .art { font-size: clamp(8px, 2.8vw, 13px); line-height: 1.35; }
+      .tux-art { font-size: clamp(9px, 3.1vw, 13.5px); }
     }
     @media (prefers-reduced-motion: reduce) { #shell-input:focus:placeholder-shown + .cursor { animation: none; } .workspace, .split-pane { transition: none; } }
   </style>
@@ -120,15 +125,13 @@
   <div id="workspace" class="workspace">
   <div class="terminal-frame">
   <main id="terminal" class="terminal" aria-label="Yung's terminal homepage">
-    <div id="initial">
+    <div id="initial"></div>
+    <template id="neofetch-template">
+    <div class="fetch-layout">
+      <pre class="tux-art" role="img" aria-label="Rotating Linux Tux" aria-live="off"></pre>
+      <div class="fetch-info">
       <div class="line heading"># Yung</div>
       <div class="rule"></div>
-      <pre class="art" aria-label="YUNG">██╗   ██╗██╗   ██╗███╗   ██╗ ██████╗
-╚██╗ ██╔╝██║   ██║████╗  ██║██╔════╝
- ╚████╔╝ ██║   ██║██╔██╗ ██║██║  ███╗
-  ╚██╔╝  ██║   ██║██║╚██╗██║██║   ██║
-   ██║   ╚██████╔╝██║ ╚████║╚██████╔╝
-   ╚═╝    ╚═════╝ ╚═╝  ╚═══╝ ╚═════╝</pre>
       <div class="line"><strong>Artificial Intelligence Undergraduate</strong> · Soochow University</div>
       <div class="line dim">Class of 2027</div>
       <div class="gap"></div>
@@ -141,11 +144,13 @@
       <div class="gap"></div>
       <div class="line heading">## Coursework</div>
       <div class="half-gap"></div>
-      <div id="initial-assignments"></div>
+      <div data-assignment-list></div>
       <div class="gap"></div>
       <div class="line dim">This page is also a shell. Try: <button class="cmd" type="button" data-cmd="help">help</button>, <button class="cmd" type="button" data-cmd="tree">tree</button>, <button class="cmd" type="button" data-cmd="cat profile.md | wc -l">cat profile.md | wc -l</button>.</div>
       <div class="gap"></div>
+      </div>
     </div>
+    </template>
     <div id="scrollback" role="log" aria-live="polite"></div>
     <form id="shell-form" class="prompt" autocomplete="off">
       <label for="shell-input" class="prompt-prefix"><span class="prompt-user">yung:</span><span class="prompt-path" id="cwd">~</span><span class="dim">$</span></label>
@@ -156,6 +161,7 @@
   </div>
   <section id="split-pane" class="split-pane" aria-hidden="true" tabindex="-1"><div class="line">test</div></section>
   </div>
+  <script src="tux.js"></script>
   <script>
     // Fill in each URL once its assignment is published. Do not use placeholder URLs.
     const assignments = [
@@ -172,7 +178,7 @@
     const scrollback = document.querySelector('#scrollback');
     const input = document.querySelector('#shell-input');
     const cwdLabel = document.querySelector('#cwd');
-    const initialAssignments = document.querySelector('#initial-assignments');
+    const neofetchTemplate = document.querySelector('#neofetch-template');
     const HOME = '/home/yung';
     let cwd = HOME, historyIndex = 0;
     const history = [];
@@ -195,7 +201,13 @@
         container.append(row);
       }
     }
-    renderAssignments(initialAssignments);
+    function renderNeofetch(container) {
+      const fragment=neofetchTemplate.content.cloneNode(true);
+      const penguin=fragment.querySelector('.tux-art');
+      renderAssignments(fragment.querySelector('[data-assignment-list]'));
+      container.append(fragment);
+      TuxAscii.mount(penguin);
+    }
     function showAssignments() { const box = el('div','output'); renderAssignments(box); scrollback.append(box); }
     function print(s='', cls='output') { if(s !== '') scrollback.append(el('div',cls,String(s).replace(/\n$/, ''))); }
     function blank() { scrollback.append(el('div','half-gap')); }
@@ -224,7 +236,7 @@
     splitPane.addEventListener('click',()=>splitPane.focus({preventScroll:true}));
     function showPrompt() { terminal.scrollTop = terminal.scrollHeight;syncScroll(); }
     function clear() { initial.hidden = true; scrollback.replaceChildren(); }
-    function home() { clear(); initial.hidden = false; terminal.scrollTop = 0; }
+    function home() { clear(); echoPrompt('neofetch'); renderNeofetch(scrollback); terminal.scrollTop = 0; }
     function resolve(path='') {
       if(path==='~') return HOME;
       if(path.startsWith('~/')) path=HOME+path.slice(1);
@@ -259,7 +271,7 @@
         case 'open': {if(!direct)throw Error('open cannot be piped.');const item=assignments.find(x=>x.name===target||x.name+'.md'===target);if(!item)throw Error('Usage: open assignment-01');if(!validUrl(item.url))return item.name+': not published yet.';const a=el('a','',`Open ${item.name} ↗`);a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';scrollback.append(a);window.open(item.url,'_blank','noopener,noreferrer');return '';}
         case 'clear': if(direct)clear();return '';
         case 'history': return history.map((entry,i)=>`${i+1}  ${entry}`).join('\n');
-        case 'neofetch': return 'yung@home\n─────────\nOS       Arch Linux\nWM       Niri\nEditor   Neovim\nShell    Web shell';
+        case 'neofetch': if(direct){renderNeofetch(scrollback);return '';}return bio+'\nCoursework\n'+assignments.map(item=>item.name+(item.url?'  '+item.url:'  [not published]')).join('\n');
         default: throw Error('Command not found: '+command+'. Try help.');
       }
     }
@@ -273,6 +285,8 @@
       if(event.ctrlKey&&event.key.toLowerCase()==='l'){event.preventDefault();clear();}
       if(event.ctrlKey&&event.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){event.preventDefault();echoPrompt(input.value+'^C');input.value='';blank();showPrompt();}
     });
+    run('neofetch');
+    terminal.scrollTop=0;
     function reveal(){if(workspace.classList.contains('ready'))return;workspace.classList.add('ready');syncScroll();if(window.matchMedia('(pointer: fine)').matches)input.focus({preventScroll:true});}
     setTimeout(reveal,1500);
     if(document.fonts?.ready)document.fonts.ready.then(reveal);else reveal();
