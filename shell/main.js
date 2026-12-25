@@ -1,14 +1,14 @@
 import {FileSystem,PATH} from './fs.js';
-import {commands,commandList,dispatch} from './registry.js';
+import {commands,commandList,dispatch} from './registry.js?v=split-open-1';
 import {parse} from './parser.js';
-import {el,validUrl} from '../term/dom.js';
-import {renderNeofetch} from '../term/neofetch.js';
-import {browseCoursework} from '../term/coursework.js?v=coursework-status-2';
+import {validUrl} from '../term/dom.js';
+import {renderNeofetch} from '../term/neofetch.js?v=split-open-1';
+import {browseCoursework} from '../term/coursework.js?v=split-open-1';
 
 export async function startShell({config,readText,term,wm}) {
   const {shell,theme}=config,HOME=shell.home;
   const {terminal,scrollback,input,cwdLabel,form,showPrompt,clear,blank,print}=term;
-  const {focusWindow,toggleSplit,reveal}=wm;
+  const {focusWindow,open,reveal}=wm;
   const fs=new FileSystem(readText,commandList,shell.home);
   for(const [path,text] of config.documents)fs.add('/'+path,text);
   const history=[],assignments=[];
@@ -24,11 +24,9 @@ export async function startShell({config,readText,term,wm}) {
   function updatePrompt(){cwdLabel.textContent=pathLabel();}
   function echoPrompt(raw){term.echoPrompt(raw,pathLabel());}
   function neofetch(){renderNeofetch(scrollback,config.neofetch,theme,assignments);}
-  function showAssignments(){return browseCoursework({term,assignments,path:'~/coursework',open:item=>window.open(item.url,'_blank','noopener,noreferrer')});}
+  function showAssignments(){return browseCoursework({term,assignments,path:'~/coursework',open});}
   function home(){clear();echoPrompt('neofetch');neofetch();terminal.scrollTop=0;}
-  const ui={clear,home,showAssignments,updatePrompt,neofetch,toggleSplit,
-    openAssignment(item){const a=el('a','','Open '+item.name+' ↗');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';scrollback.append(a);window.open(item.url,'_blank','noopener,noreferrer');}
-  };
+  const ui={clear,home,showAssignments,updatePrompt,neofetch,open};
   let running=false;
   const pending=[];
   async function run(raw){

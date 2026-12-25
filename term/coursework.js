@@ -26,7 +26,7 @@ export function browseCoursework({term,assignments,path,open}) {
     const list=el('div','coursework-tui-list');
     list.setAttribute('role','listbox');list.setAttribute('aria-label','Coursework');list.tabIndex=0;
     const footer=el('div','coursework-tui-footer');
-    for(const key of ['h/←','j/↓','k/↑','l/→/Enter','Esc/q'])footer.append(el('span','coursework-tui-hint',key));
+    for(const hint of ['h/← back','j/↓ down','k/↑ up','l/→/Enter open','Esc/q quit'])footer.append(el('span','coursework-tui-hint',hint));
     screen.append(header,list,footer);
     let index=0,release;
     const rows=assignments.map((item,i)=>{

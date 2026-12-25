@@ -28,16 +28,21 @@ export function createWorkspace(root,term) {
   document.addEventListener('click',event=>{if(!workspace.contains(event.target))focusWindow();});
   window.addEventListener('focus',()=>focusWindow());
   
-  function toggleSplit(text) {
-    const opened=workspace.classList.toggle('split');
+  function open(target) {
+    const opened=target||!workspace.classList.contains('split');
+    workspace.classList.toggle('split',Boolean(opened));
     splitPane.setAttribute('aria-hidden',String(!opened));
-    if(opened)splitPane.replaceChildren(el('div','line',text));
-    else focusWindow('terminal');
+    if(target){
+      const page=el('iframe','split-page');
+      page.title=target.name;page.src=target.url;
+      splitPane.replaceChildren(page);
+    }else if(opened)splitPane.replaceChildren(el('div','line','test'));
+    else {splitPane.replaceChildren();focusWindow('terminal');}
     setTimeout(showPrompt,320);
   }
   function reveal(){
     if(workspace.classList.contains('ready'))return;
     workspace.classList.add('ready');syncScroll();focusWindow('terminal');
   }
-  return {focusWindow,toggleSplit,reveal};
+  return {focusWindow,open,reveal};
 }

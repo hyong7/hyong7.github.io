@@ -18,8 +18,7 @@ export function renderAssignments(container,assignments) {
     const row=el('div','line entry');
     row.append(document.createTextNode('  '));
     if(validUrl(item.url)) {
-      const link=el('a','',item.name);link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
-      row.append(link,document.createTextNode(' ↗'));
+      row.append(cmd(item.name,'open '+item.name),document.createTextNode(' ↗'));
     } else row.append(cmd(item.name,'open '+item.name),document.createTextNode('  '),el('span','dim','[not published]'));
     container.append(row);
   }

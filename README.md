@@ -14,7 +14,8 @@ filesystem maps executable commands to `/bin` and documents to `/home/yung`;
 `cd`, `help`, and `history` are shell builtins. The shell supports pipes,
 quoted arguments, environment variable expansion, and GNU-style option
 parsing. It is a browser shell implementing a subset of GNU/POSIX behavior,
-not GNU Coreutils itself. The bare `test` command retains its homepage-specific
-split-window behavior; `test EXPRESSION` evaluates a condition.
+not GNU Coreutils itself. `open ASSIGNMENT` (or `open URL`) displays a page in
+the split window, and bare `open` toggles the window. Bare `test` is an alias
+for that toggle; `test EXPRESSION` evaluates a condition.
 
 Run `npm test` to exercise the command modules without a browser.

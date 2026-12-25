@@ -15,7 +15,7 @@ async function context(){
   for(const [path,text] of config.documents)fs.add('/'+path,text);
   await fs.loadDocuments();
   const calls=[];
-  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,history:['neofetch'],assignments:[{name:'assignment-01',url:''}],direct:true,stdin:'',ui:{updatePrompt(){},toggleSplit(){calls.push('split');},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(){calls.push('coursework');},openAssignment(){}},calls};
+  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,history:['neofetch'],assignments:[{name:'assignment-01',url:''}],direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},showAssignments(){calls.push('coursework');}},calls};
 }
 test('each command has an independent module; builtins are not fake executables',async()=>{
   const c=await context();
@@ -64,6 +64,19 @@ test('homepage commands retain their UI behavior and conditional test status',as
   assert.deepEqual(c.calls,['split','neofetch','coursework']);
   assert.equal((await dispatch(['test','-f','profile.md'],c)).code,0);
   assert.equal((await dispatch(['test','1','-eq','2'],c)).code,1);
+});
+
+test('open and bare test use the same split window method',async()=>{
+  const c=await context();
+  const item={name:'assignment-02',url:'https://hyong7.github.io/content/coursework/assignment-02.html'};
+  c.assignments.push(item);
+  assert.equal((await dispatch(['open'],c)).code,0);
+  assert.equal((await dispatch(['test'],c)).code,0);
+  assert.equal((await dispatch(['open','assignment-02'],c)).code,0);
+  assert.equal((await dispatch(['open',item.url],c)).code,0);
+  assert.equal((await dispatch(['open','assignment-01'],c)).code,1);
+  assert.equal((await dispatch(['test'],{...c,direct:false})).code,1);
+  assert.deepEqual(c.calls,['split','split',item,{name:item.url,url:item.url}]);
 });
 
 test('neofetch plain text uses the same configured profile as the terminal',async()=>{
