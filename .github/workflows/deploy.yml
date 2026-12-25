@@ -28,6 +28,7 @@ jobs:
           mkdir -p _site
           cp index.html tux.js favicon.svg .nojekyll _site/
           cp -r fonts _site/fonts
+          cp -r icons _site/icons
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

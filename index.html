@@ -92,6 +92,10 @@
     .fetch-name, .fetch-key { color: var(--accent); font-weight: 700; }
     .fetch-separator { color: var(--fg); margin-bottom: .25em; }
     .fetch-info .line { overflow-wrap: anywhere; }
+    .fetch-tail { display: inline-block; white-space: nowrap; }
+    .fetch-logo { display: inline-block; width: 1em; height: 1em; margin-left: .25em; vertical-align: -.15em; object-fit: contain; }
+    .fetch-logo.suda { background: #fff; border-radius: 50%; }
+    .fetch-emoji { margin-left: .25em; }
     .fetch-coursework { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 .5ch; }
     .fetch-coursework [data-assignment-list] { min-width: 0; flex: 1 1 23ch; }
     .fetch-coursework .entry { margin: 0; }
@@ -143,15 +147,15 @@
       <div class="fetch-info">
       <div class="line fetch-name">贺咏琪<span class="dim">@home</span></div>
       <div class="line fetch-separator">------------</div>
-      <div class="line"><span class="fetch-key">University:</span> Soochow University</div>
-      <div class="line"><span class="fetch-key">Major:</span> Artificial Intelligence</div>
+      <div class="line"><span class="fetch-key">University:</span> Soochow <span class="fetch-tail">University<img class="fetch-logo suda" src="icons/suda.svg" alt=""></span></div>
+      <div class="line"><span class="fetch-key">Major:</span> Artificial <span class="fetch-tail">Intelligence<span class="fetch-emoji" aria-hidden="true">🧠</span></span></div>
       <div class="line"><span class="fetch-key">Class:</span> 2027</div>
       <div class="line"><span class="fetch-key">Interests:</span> Time-series forecasting</div>
-      <div class="line"><span class="fetch-key">OS:</span> Arch Linux</div>
-      <div class="line"><span class="fetch-key">WM:</span> Niri</div>
-      <div class="line"><span class="fetch-key">Editor:</span> Neovim</div>
+      <div class="line"><span class="fetch-key">OS:</span> Arch <span class="fetch-tail">Linux<img class="fetch-logo" src="icons/arch.svg" alt=""></span></div>
+      <div class="line"><span class="fetch-key">WM:</span> <span class="fetch-tail">Niri<img class="fetch-logo" src="icons/niri.svg" alt=""></span></div>
+      <div class="line"><span class="fetch-key">Editor:</span> <span class="fetch-tail">Vim<img class="fetch-logo" src="icons/vim.svg" alt=""></span></div>
       <div class="line"><span class="fetch-key">Profile:</span> <button class="cmd" type="button" data-cmd="profile">profile</button></div>
-      <div class="line"><span class="fetch-key">GitHub:</span> <a href="https://github.com/hyong7" target="_blank" rel="noopener noreferrer">hyong7 ↗</a></div>
+      <div class="line"><span class="fetch-key">GitHub:</span> <a href="https://github.com/hyong7" target="_blank" rel="noopener noreferrer"><span class="fetch-tail">hyong7<img class="fetch-logo" src="icons/github.svg" alt=""></span> ↗</a></div>
       <div class="fetch-coursework"><div class="line"><button class="cmd fetch-key" type="button" data-cmd="coursework">Coursework</button><span class="fetch-key">:</span></div><div data-assignment-list></div></div>
       <div class="line"><span class="fetch-key">Shell:</span> <button class="cmd" type="button" data-cmd="help">help</button>, <button class="cmd" type="button" data-cmd="tree">tree</button>, <button class="cmd" type="button" data-cmd="cat profile.md | wc -l">cat profile.md | wc -l</button></div>
       <div class="fetch-colors" role="img" aria-label="ANSI color palette"><div class="ansi-row"><span style="--ansi:#1d1f21"></span><span style="--ansi:#cc6666"></span><span style="--ansi:#b5bd68"></span><span style="--ansi:#f0c674"></span><span style="--ansi:#81a2be"></span><span style="--ansi:#b294bb"></span><span style="--ansi:#8abeb7"></span><span style="--ansi:#c5c8c6"></span></div><div class="ansi-row"><span style="--ansi:#666666"></span><span style="--ansi:#d54e53"></span><span style="--ansi:#b9ca4a"></span><span style="--ansi:#e7c547"></span><span style="--ansi:#7aa6da"></span><span style="--ansi:#c397d8"></span><span style="--ansi:#70c0b1"></span><span style="--ansi:#eaeaea"></span></div></div>
