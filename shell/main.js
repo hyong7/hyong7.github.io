@@ -1,12 +1,12 @@
 import {FileSystem,PATH} from './fs.js?v=root-cwd-1';
-import {commands,commandList,dispatch} from './registry.js?v=music-1';
+import {commands,commandList,dispatch} from './registry.js?v=radio-1';
 import {parse} from './parser.js';
 import {result} from './args.js';
 import {buildCourses,isOpenAccess} from './coursework.js?v=courses-1';
 import {renderNeofetch} from '../term/neofetch.js?v=courses-1';
 import {browseCoursework} from '../term/coursework.js?v=tmux-1';
 import {createTerminal} from '../term/view.js?v=tmux-1';
-import {showMusic} from '../term/music.js?v=music-1';
+import {showMusic} from '../term/music.js?v=radio-1';
 
 const quote=value=>"'"+String(value).replace(/'/g,"'\\''")+"'";
 

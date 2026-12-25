@@ -24,9 +24,10 @@ uses the same command. Press `Esc` in a shell pane or `Ctrl-b` then `x` to
 close the second pane. `Ctrl-b` then `o` switches focus. This is a two-pane, browser-based tmux-style
 implementation rather than the native tmux server.
 
-`music` opens a terminal music player. `etc/music.json` contains the playlist;
-select a track and press `f` to attach a local audio file for the current browser
-session. An authorized audio asset can also be associated with a track by
-setting its `src` to a file in `assets/music/`. No audio files are bundled.
+`music` opens a random radio player. `etc/music.json` contains the track pool and
+album art; `n` skips to a random track, and playback advances automatically.
+When audio sources are linked, only playable tracks enter the rotation. Press
+`f` to attach a local audio file to the current track for the browser session,
+or configure an authorized `src` under `assets/music/`. No audio is bundled.
 
 Run `npm test` to exercise the command modules without a browser.

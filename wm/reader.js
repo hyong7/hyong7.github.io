@@ -2,15 +2,19 @@ import {el} from '../term/dom.js';
 
 const keys={h:[-1,0],j:[0,1],k:[0,-1],l:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1],ArrowRight:[1,0]};
 const physical={KeyH:'h',KeyJ:'j',KeyK:'k',KeyL:'l',KeyQ:'q',Escape:'Escape'};
-export const readerHints=['h/← left','j/↓ down','k/↑ up','l/→ right','g/G top/end','Esc/q quit'];
+export const readerHints=['h/← left','j/↓ down','k/↑ up','l/→ right','Esc/q quit'];
 
-export function readerAction(key,code,shiftKey=false){
-  if(key==='G'||key==='End'||(code==='KeyG'&&shiftKey))return {type:'jump',position:'bottom'};
-  if(key==='g'||key==='Home'||code==='KeyG')return {type:'jump',position:'top'};
+export function readerAction(key,code){
   key=key.length===1?key.toLowerCase():key;
   if(!Object.hasOwn(keys,key)&&key!=='q'&&key!=='Escape')key=physical[code]||key;
   if(key==='Escape'||key==='q')return {type:'quit'};
   return Object.hasOwn(keys,key)?{type:'scroll',dx:keys[key][0],dy:keys[key][1]}:null;
+}
+
+export function goToBottom(root){
+  if(!root)return false;
+  root.scrollTop=root.scrollHeight;
+  return true;
 }
 
 export function mountReader(pane,target,quit,onPrefix=()=>false){
@@ -18,11 +22,17 @@ export function mountReader(pane,target,quit,onPrefix=()=>false){
   page.title=target.name;
   const footer=el('div','coursework-tui-footer reader-footer');
   for(const hint of readerHints)footer.append(el('span','coursework-tui-hint',hint));
+  const bottom=el('button','reader-bottom','Go to bottom');
+  bottom.type='button';bottom.disabled=true;
+  footer.append(bottom);
+  bottom.addEventListener('click',()=>{
+    if(goToBottom(boundDocument?.scrollingElement))pane.focus({preventScroll:true});
+  });
 
   function onKey(event){
     if(event.defaultPrevented||onPrefix(event))return;
     if(event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented)return;
-    const action=readerAction(event.key,event.code,event.shiftKey);
+    const action=readerAction(event.key,event.code);
     if(!action)return;
     const textField=event.target.closest?.('textarea,[contenteditable]:not([contenteditable="false"]),input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])');
     if(textField&&event.key!=='Escape')return;
@@ -31,12 +41,7 @@ export function mountReader(pane,target,quit,onPrefix=()=>false){
     event.preventDefault();event.stopPropagation();
     if(action.type==='quit'){quit();return;}
     // The embedded page owns its scroll position, not the surrounding terminal.
-    try{
-      if(action.type==='jump'){
-        const root=page.contentDocument.scrollingElement;
-        root.scrollTop=action.position==='bottom'?root.scrollHeight:0;
-      }else page.contentWindow.scrollBy(action.dx*48,action.dy*48);
-    }catch{/* Cross-origin documents cannot be controlled. */}
+    try{page.contentWindow.scrollBy(action.dx*48,action.dy*48);}catch{/* Cross-origin documents cannot be controlled. */}
   }
 
   let boundDocument=null;
@@ -44,6 +49,7 @@ export function mountReader(pane,target,quit,onPrefix=()=>false){
     boundDocument?.removeEventListener('keydown',onKey,true);
     boundDocument=null;
     try{boundDocument=page.contentDocument;boundDocument?.addEventListener('keydown',onKey,true);}catch{/* The browser isolates external origins. */}
+    bottom.disabled=!boundDocument?.scrollingElement;
   }
   page.addEventListener('load',bindDocument);
   pane.addEventListener('keydown',onKey,true);

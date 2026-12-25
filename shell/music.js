@@ -1,5 +1,19 @@
 export function flattenMusic(config){
-  return config.groups.flatMap(({artist,album,tracks},group)=>tracks.map(track=>({...track,artist,album,group})));
+  return config.groups.flatMap(({artist,album,cover,tracks},group)=>tracks.map(track=>({...track,artist,album,cover,group})));
+}
+
+// Shuffle without repeats within a cycle, and avoid repeating its boundary.
+export function createRadioQueue(random=Math.random){
+  const played=new Set();
+  return (eligible,current)=>{
+    if(!eligible.length)return undefined;
+    let pool=eligible.filter(index=>!played.has(index));
+    if(!pool.length){played.clear();pool=[...eligible];}
+    if(pool.length>1)pool=pool.filter(index=>index!==current);
+    const next=pool[Math.floor(random()*pool.length)];
+    played.add(next);
+    return next;
+  };
 }
 
 export function formatTime(seconds){
@@ -10,7 +24,7 @@ export function formatTime(seconds){
 
 export function musicAction(key,code){
   const value=key.length===1?key.toLowerCase():key;
-  const keys={j:'down',ArrowDown:'down',k:'up',ArrowUp:'up',h:'rewind',ArrowLeft:'rewind',l:'forward',ArrowRight:'forward',Enter:'select',' ':'toggle',p:'previous',n:'next',f:'file',q:'quit',Escape:'quit',Home:'first',End:'last'};
-  const physical={KeyJ:'down',KeyK:'up',KeyH:'rewind',KeyL:'forward',KeyP:'previous',KeyN:'next',KeyF:'file',KeyQ:'quit',Space:'toggle'};
+  const keys={j:'quieter',ArrowDown:'quieter',k:'louder',ArrowUp:'louder',h:'rewind',ArrowLeft:'rewind',l:'forward',ArrowRight:'forward',Enter:'toggle',' ':'toggle',n:'next',f:'file',q:'quit',Escape:'quit'};
+  const physical={KeyJ:'quieter',KeyK:'louder',KeyH:'rewind',KeyL:'forward',KeyN:'next',KeyF:'file',KeyQ:'quit',Space:'toggle'};
   return keys[value]||physical[code]||null;
 }

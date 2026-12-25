@@ -3,28 +3,74 @@
     {
       "artist": "Aphex Twin",
       "album": "Selected Ambient Works 85-92",
+      "cover": "assets/music/covers/saw.jpg",
       "tracks": [
-        {"id": "xtal", "title": "Xtal"},
-        {"id": "pulsewidth", "title": "Pulsewidth"},
-        {"id": "ptolemy", "title": "Ptolemy"}
+        {
+          "id": "xtal",
+          "title": "Xtal"
+        },
+        {
+          "id": "pulsewidth",
+          "title": "Pulsewidth"
+        },
+        {
+          "id": "ptolemy",
+          "title": "Ptolemy"
+        }
       ]
     },
     {
       "artist": "Aphex Twin",
       "album": "Richard D. James Album",
-      "tracks": [{"id": "4", "title": "4"}]
+      "cover": "assets/music/covers/rdj.jpg",
+      "tracks": [
+        {
+          "id": "4",
+          "title": "4"
+        }
+      ]
     },
     {
       "artist": "罗大佑",
+      "album": "原乡",
+      "cover": "assets/music/covers/yuanxiang.jpg",
       "tracks": [
-        {"id": "changzheng", "title": "长征"},
-        {"id": "shoudu", "title": "首都"},
-        {"id": "love-1937", "title": "恋曲1937"}
+        {
+          "id": "changzheng",
+          "title": "长征"
+        }
+      ]
+    },
+    {
+      "artist": "罗大佑",
+      "album": "首都",
+      "cover": "assets/music/covers/capital.jpg",
+      "tracks": [
+        {
+          "id": "shoudu",
+          "title": "首都"
+        }
+      ]
+    },
+    {
+      "artist": "罗大佑",
+      "album": "再会吧！素兰",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/5e/c4/64/5ec464b9-6f06-0cfb-a7c7-7f52921f06c3/cover.jpg/800x800cc.jpg",
+      "tracks": [
+        {
+          "id": "love-1937",
+          "title": "恋曲1939"
+        }
       ]
     },
     {
       "artist": "08 国庆军乐版",
-      "tracks": [{"id": "gesheng-yu-weixiao", "title": "歌声与微笑"}]
+      "tracks": [
+        {
+          "id": "gesheng-yu-weixiao",
+          "title": "歌声与微笑"
+        }
+      ]
     }
   ]
 }

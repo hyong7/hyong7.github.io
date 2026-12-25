@@ -7,9 +7,9 @@ import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
 import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
-import {readerAction} from '../wm/reader.js';
+import {readerAction,readerHints,goToBottom} from '../wm/reader.js';
 import {createPrefix,shouldExitOnEscape} from '../wm/tmux.js';
-import {flattenMusic,formatTime,musicAction} from '../shell/music.js';
+import {createRadioQueue,flattenMusic,formatTime,musicAction} from '../shell/music.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -184,17 +184,18 @@ test('reader supports hjkl, arrows, exit, uppercase and IME keys',()=>{
   assert.equal(readerAction('Enter'),null);
 });
 
-test('less-style reader jumps preserve the lowercase and uppercase G distinction',()=>{
-  assert.deepEqual(readerAction('g'),{type:'jump',position:'top'});
-  assert.deepEqual(readerAction('G'),{type:'jump',position:'bottom'});
-  assert.deepEqual(readerAction('Home'),{type:'jump',position:'top'});
-  assert.deepEqual(readerAction('End'),{type:'jump',position:'bottom'});
-  assert.deepEqual(readerAction('Process','KeyG',true),{type:'jump',position:'bottom'});
+test('reader bottom button scrolls the document; g/G are no longer intercepted',()=>{
+  for(const key of ['g','G','Home','End'])assert.equal(readerAction(key),null);
+  assert.equal(readerAction('Process','KeyG'),null);
+  assert(!readerHints.some(hint=>hint.includes('g/G')));
+  const root={scrollTop:0,scrollHeight:900};
+  assert(goToBottom(root));assert.equal(root.scrollTop,900);
+  assert.equal(goToBottom(null),false);
 });
 
 test('music contains the eight requested tracks and has no bundled audio',async()=>{
   const c=await context(),tracks=flattenMusic(config.music);
-  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','4','长征','首都','恋曲1937','歌声与微笑']);
+  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','4','长征','首都','恋曲1939','歌声与微笑']);
   assert.equal(tracks.at(-1).artist,'08 国庆军乐版');
   assert(tracks.every(x=>!x.src));
   assert.equal((await dispatch(['music'],c)).code,0);
@@ -204,13 +205,22 @@ test('music contains the eight requested tracks and has no bundled audio',async(
 });
 
 test('music terminal key mappings and time formatting',()=>{
-  assert.equal(musicAction('j'),'down');assert.equal(musicAction('ArrowDown'),'down');
-  assert.equal(musicAction('k'),'up');assert.equal(musicAction('ArrowUp'),'up');
+  assert.equal(musicAction('j'),'quieter');assert.equal(musicAction('ArrowDown'),'quieter');
+  assert.equal(musicAction('k'),'louder');assert.equal(musicAction('ArrowUp'),'louder');
   assert.equal(musicAction('h'),'rewind');assert.equal(musicAction('l'),'forward');
-  assert.equal(musicAction('Enter'),'select');assert.equal(musicAction(' '),'toggle');
-  assert.equal(musicAction('n'),'next');assert.equal(musicAction('p'),'previous');
+  assert.equal(musicAction('Enter'),'toggle');assert.equal(musicAction(' '),'toggle');
+  assert.equal(musicAction('n'),'next');assert.equal(musicAction('p'),null);
   assert.equal(musicAction('f'),'file');assert.equal(musicAction('Escape'),'quit');
   assert.equal(formatTime(63.2),'01:03');assert.equal(formatTime(NaN),'--:--');
+});
+
+test('radio rotates every eligible track once and avoids a repeat across cycles',()=>{
+  const next=createRadioQueue(()=>.99),all=[0,1,2,3];let current;
+  const first=all.map(()=>current=next(all,current));
+  assert.equal(new Set(first).size,all.length);
+  const second=next(all,current);assert.notEqual(second,current);
+  assert.equal(next([6],second),6);
+  assert.equal(next([],6),undefined);
 });
 
 test('tmux dispatches a quoted command, or starts an interactive shell',async()=>{
