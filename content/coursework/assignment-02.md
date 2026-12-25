@@ -1,2 +1,2 @@
 assignment-02
-Not published yet.
+https://hyong7.github.io/content/coursework/assignment-02.html

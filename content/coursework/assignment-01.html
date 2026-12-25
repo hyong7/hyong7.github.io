@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="使用 ChatGPT Agent 从需求到代码、测试和 GitHub Pages 部署的实践记录。">
+  <title>Assignment 01 | Agent 使用实践 — Yung</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles/coursework.css">
+</head>
+<body>
+  <main class="report">
+    <header class="report-header">
+      <nav><a href="../../">~yung</a><span>/</span><span>assignment-01</span></nav>
+      <div class="identity">贺咏琪 · Artificial Intelligence</div>
+    </header>
+    <h1>Agent 使用实践</h1>
+    <p class="lead">以终端风格个人主页的开发为例，使用 ChatGPT Agent 完成需求分析、代码实现、测试与部署。</p>
+    <section>
+      <h2>任务目标</h2>
+      <p>搭建一个能够通过命令行交互访问个人资料和课程作业的 GitHub Pages 网站，保持 Linux 终端的使用体验。</p>
+      <blockquote>将各个命令独立到 <code>bin/</code>，并尽量消除 <code>index.html</code> 中硬编码的内容。</blockquote>
+    </section>
+    <section>
+      <h2>Agent 工作流程</h2>
+      <ol class="steps">
+        <li><strong>需求拆解</strong><span>明确终端样式、命令行为、分屏与内容结构。</span></li>
+        <li><strong>代码实现</strong><span>读取 GitHub 仓库，将命令、配置、终端渲染与窗口管理拆分为独立模块。</span></li>
+        <li><strong>测试与迭代</strong><span>执行单元测试，并根据用户反馈调整图标、焦点、阴影与布局。</span></li>
+        <li><strong>发布验证</strong><span>通过 GitHub Actions 部署，使用浏览器实测新版本。</span></li>
+      </ol>
+    </section>
+    <section>
+      <h2>实践结果</h2>
+      <pre class="terminal-example"><span>$</span> neofetch --stdout | grep Editor
+Editor: Vim
+<span>$</span> ls /etc
+neofetch.json  shell.json  theme.json</pre>
+      <p>重构后的 5 项单元测试全部通过。Agent 不仅生成代码，还能操作仓库、运行测试并检查部署结果；需求取舍和视觉反馈仍由用户决定。</p>
+      <div class="links"><a href="../../">访问实际主页 ↗</a><a href="https://github.com/hyong7/hyong7.github.io/commit/f0dad797b25add1fbd45fa94f94f05a1dac5343b">查看本次重构提交 ↗</a></div>
+    </section>
+  </main>
+</body>
+</html>
