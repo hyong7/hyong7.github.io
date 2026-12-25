@@ -5,6 +5,7 @@ import {FileSystem, PATH} from '../shell/fs.js';
 import {commands,commandList,dispatch} from '../shell/registry.js';
 import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
+import {pickerAction} from '../term/coursework.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -73,4 +74,23 @@ test('neofetch plain text uses the same configured profile as the terminal',asyn
   for(const {label,value} of config.neofetch.entries)assert(output.stdout.includes(label+': '+value));
   assert(!output.stdout.includes('Time-series'));
   assert.equal((await dispatch(['neofetch'],{...c,direct:false})).stdout,output.stdout);
+});
+
+test('coursework picker supports hjkl, arrows, Enter and exit',()=>{
+  for(const key of ['j','ArrowDown'])assert.deepEqual(pickerAction(key,0,3),{type:'select',index:1});
+  for(const key of ['k','ArrowUp'])assert.deepEqual(pickerAction(key,2,3),{type:'select',index:1});
+  for(const key of ['h','ArrowLeft','q','Escape'])assert.deepEqual(pickerAction(key,1,3),{type:'exit'});
+  for(const key of ['l','ArrowRight','Enter'])assert.deepEqual(pickerAction(key,1,3),{type:'open',index:1});
+  assert.deepEqual(pickerAction('j',2,3),{type:'select',index:2});
+  assert.deepEqual(pickerAction('k',0,3),{type:'select',index:0});
+  assert.deepEqual(pickerAction('c',0,3,true),{type:'exit'});
+});
+test('coursework awaits the TUI and preserves plain pipeline output',async()=>{
+  const c=await context();let finish;
+  c.ui.showAssignments=()=>new Promise(resolve=>{finish=resolve});
+  let ended=false;const command=dispatch(['coursework'],c).then(result=>{ended=true;return result});
+  await Promise.resolve();assert.equal(ended,false);
+  finish();assert.equal((await command).code,0);
+  const result=await dispatch(['coursework'],{...c,direct:false});
+  assert.equal(result.stdout,'assignment-01  [not published]\n');
 });

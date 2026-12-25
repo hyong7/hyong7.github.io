@@ -113,3 +113,15 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
   .tux-art { font-size: clamp(7px, 2.05vw, 10.5px); }
 }
 @media (prefers-reduced-motion: reduce) { #shell-input:focus:placeholder-shown + .cursor { animation: none; } .workspace, .split-pane { transition: none; } }
+
+/* Alternate terminal screen, with a single ranger-style reverse-video list. */
+.terminal.tui-active > :not(.tui-screen) { display: none; }
+.tui-screen { min-height: 100%; display: flex; flex-direction: column; outline: none; }
+.coursework-tui-header { color: var(--accent); font-weight: 700; padding-bottom: .5em; border-bottom: 1px solid var(--line); margin-bottom: .5em; }
+.coursework-tui-list { flex: 1; min-width: 0; outline: none; }
+.coursework-tui-row { display: flex; gap: .75ch; align-items: baseline; justify-content: space-between; line-height: 1.55; padding: 0 .6ch; cursor: pointer; }
+.coursework-tui-name { min-width: 0; overflow-wrap: anywhere; }
+.coursework-tui-marker { flex: none; }
+.coursework-tui-row[aria-selected="true"] { color: var(--terminal); background: var(--accent); }
+.coursework-tui-row[aria-selected="true"] .dim { color: inherit; }
+.coursework-tui-footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: .35em; margin-top: .5em; }

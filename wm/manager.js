@@ -1,7 +1,7 @@
 import {el} from '../term/dom.js';
 
 export function createWorkspace(root,term) {
-  const {frame:terminalFrame,input,showPrompt,syncScroll}=term;
+  const {frame:terminalFrame,focus,showPrompt,syncScroll}=term;
   const workspace=el('div','workspace');workspace.id='workspace';
   const splitPane=el('section','split-pane');splitPane.id='split-pane';
   splitPane.setAttribute('aria-hidden','true');splitPane.tabIndex=-1;
@@ -9,7 +9,8 @@ export function createWorkspace(root,term) {
   let activeWindow='terminal';
   function focusWindow(name=activeWindow) {
     activeWindow=name==='side'&&workspace.classList.contains('split')?'side':'terminal';
-    (activeWindow==='side'?splitPane:input).focus({preventScroll:true});
+    if(activeWindow==='side')splitPane.focus({preventScroll:true});
+    else focus();
   }
   splitPane.addEventListener('click',()=>focusWindow('side'));
   document.addEventListener('pointerdown',event=>{

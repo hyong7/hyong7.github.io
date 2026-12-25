@@ -2,7 +2,8 @@ import {FileSystem,PATH} from './fs.js';
 import {commands,commandList,dispatch} from './registry.js';
 import {parse} from './parser.js';
 import {el,validUrl} from '../term/dom.js';
-import {renderNeofetch,renderAssignments} from '../term/neofetch.js';
+import {renderNeofetch} from '../term/neofetch.js';
+import {browseCoursework} from '../term/coursework.js';
 
 export async function startShell({config,readText,term,wm}) {
   const {shell,theme}=config,HOME=shell.home;
@@ -23,7 +24,7 @@ export async function startShell({config,readText,term,wm}) {
   function updatePrompt(){cwdLabel.textContent=pathLabel();}
   function echoPrompt(raw){term.echoPrompt(raw,pathLabel());}
   function neofetch(){renderNeofetch(scrollback,config.neofetch,theme,assignments);}
-  function showAssignments(){const box=el('div','output');renderAssignments(box,assignments);scrollback.append(box);}
+  function showAssignments(){return browseCoursework({term,assignments,path:'~/coursework',open:item=>window.open(item.url,'_blank','noopener,noreferrer')});}
   function home(){clear();echoPrompt('neofetch');neofetch();terminal.scrollTop=0;}
   const ui={clear,home,showAssignments,updatePrompt,neofetch,toggleSplit,
     openAssignment(item){const a=el('a','','Open '+item.name+' ↗');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';scrollback.append(a);window.open(item.url,'_blank','noopener,noreferrer');}
@@ -56,7 +57,7 @@ export async function startShell({config,readText,term,wm}) {
     return fs.list(dir).map(a=>stem+a.name+(a.dir?'/':''));
   }
   form.addEventListener('submit',event=>{event.preventDefault();run(input.value);input.value='';focusWindow('terminal');});
-  terminal.addEventListener('click',event=>{ const button=event.target.closest('[data-cmd]');if(button){run(button.dataset.cmd);focusWindow('terminal');return;}if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())focusWindow('terminal');});
+  terminal.addEventListener('click',event=>{ if(term.isTakenOver())return;const button=event.target.closest('[data-cmd]');if(button){run(button.dataset.cmd);focusWindow('terminal');return;}if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())focusWindow('terminal');});
   input.addEventListener('keydown',event=>{
     if(event.key==='ArrowUp'){event.preventDefault();historyIndex=Math.max(0,historyIndex-1);input.value=history[historyIndex]||'';}
     if(event.key==='ArrowDown'){event.preventDefault();historyIndex=Math.min(history.length,historyIndex+1);input.value=history[historyIndex]||'';}

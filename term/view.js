@@ -33,5 +33,20 @@ export function createTerminal(shell) {
     row.append(el('span','prompt-user',shell.user+':'),el('span','prompt-path',path),el('span','dim','$ '),document.createTextNode(raw));
     scrollback.append(row);
   }
-  return {frame,terminal,initial,scrollback,input,form:frame.querySelector('#shell-form'),cwdLabel,syncScroll,showPrompt,print,blank,clear,echoPrompt};
+  let alternate=null;
+  function focus(){(alternate?.target||input).focus({preventScroll:true});}
+  function isTakenOver(){return alternate!==null;}
+  function takeOver(screen,target=screen){
+    if(alternate)throw Error('terminal is already in use');
+    const previousScroll=terminal.scrollTop;
+    alternate={screen,target};
+    terminal.classList.add('tui-active');terminal.append(screen);terminal.scrollTop=0;
+    syncScroll();focus();
+    return ()=>{
+      if(alternate?.screen!==screen)return;
+      alternate=null;screen.remove();terminal.classList.remove('tui-active');
+      terminal.scrollTop=previousScroll;syncScroll();focus();
+    };
+  }
+  return {focus,isTakenOver,takeOver,frame,terminal,initial,scrollback,input,form:frame.querySelector('#shell-form'),cwdLabel,syncScroll,showPrompt,print,blank,clear,echoPrompt};
 }
