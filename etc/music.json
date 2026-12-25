@@ -55,7 +55,7 @@
     {
       "artist": "罗大佑",
       "album": "再会吧！素兰",
-      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/5e/c4/64/5ec464b9-6f06-0cfb-a7c7-7f52921f06c3/cover.jpg/800x800cc.jpg",
+      "cover": "assets/music/covers/sulan.jpg",
       "tracks": [
         {
           "id": "love-1937",
