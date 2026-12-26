@@ -1,5 +1,5 @@
 import {el} from './dom.js';
-import {createRadioQueue,flattenMusic,formatTime,musicAction} from '../shell/music.js?v=radio-1';
+import {createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js?v=core-2';
 
 function configuredSource(track){
   const src=track.src;
@@ -14,7 +14,7 @@ function coverSource(track){
 
 export function showMusic({term,config,files,signal}){
   return new Promise(resolve=>{
-    const tracks=flattenMusic(config),pick=createRadioQueue();
+    const tracks=flattenMusic(config),station=createRadioStation(tracks,hasSource);
     const screen=el('section','tui-screen music-tui');screen.tabIndex=0;
     const header=el('div','coursework-tui-header music-header','music / radio');
     const stage=el('div','music-stage'),player=el('section','music-player');
@@ -37,7 +37,7 @@ export function showMusic({term,config,files,signal}){
     times.append(elapsed,duration);timeline.append(bar,times);
     const controls=el('div','music-controls');
     const play=control('[ > ]','Play or pause',toggle);
-    const next=control('[ >> ]','Random next track',()=>nextTrack(true));
+    const next=control('[ >> ]','Discover another random track',()=>nextTrack(true));
     const fileButton=control('[ f: load ]','Attach local audio to current track',chooseFile);
     const volume=el('span','music-volume');
     const fileInput=el('input');fileInput.type='file';fileInput.accept='audio/*,.flac,.m4a,.mp3,.wav,.ogg,.opus,.aac';fileInput.hidden=true;
@@ -46,7 +46,7 @@ export function showMusic({term,config,files,signal}){
     details.append(status,title,artist,album,timeline,controls,audio);
     player.append(artwork,details);stage.append(player);
     const footer=el('div','coursework-tui-footer');
-    for(const hint of ['Space play/pause','n next','h/← l/→ seek','j/↓ k/↑ volume','f load','Esc/q quit'])footer.append(el('span','coursework-tui-hint',hint));
+    for(const hint of ['Space play/pause','n discover','h/← l/→ seek','j/↓ k/↑ volume','f load','Esc/q quit'])footer.append(el('span','coursework-tui-hint',hint));
     screen.append(header,stage,footer);
 
     let current=-1,objectUrl='',attachedIndex=-1,playingError=false,finished=false,release;
@@ -84,9 +84,8 @@ export function showMusic({term,config,files,signal}){
       else if(configuredSource(track))audio.src=configuredSource(track);
       render();if(autoplay)playCurrent();
     }
-    function nextTrack(autoplay){
-      const all=tracks.map((_,i)=>i),linked=all.filter(i=>hasSource(tracks[i]));
-      const next=pick(linked.length?linked:all,current);
+    function nextTrack(autoplay,automatic=false){
+      const next=station.next(current,{automatic});
       if(next!==undefined)setTrack(next,autoplay);
     }
     function playCurrent(){
@@ -108,7 +107,7 @@ export function showMusic({term,config,files,signal}){
       focus();
     });
     for(const type of ['loadedmetadata','durationchange','timeupdate','pause','play','error','volumechange'])audio.addEventListener(type,render);
-    audio.addEventListener('ended',()=>nextTrack(true));
+    audio.addEventListener('ended',()=>nextTrack(true,true));
     function finish(){
       if(finished)return;finished=true;
       document.removeEventListener('keydown',onKey,true);signal?.removeEventListener('abort',finish);
@@ -129,7 +128,7 @@ export function showMusic({term,config,files,signal}){
       else if(action==='next')nextTrack(true);
       else if(action==='file')chooseFile();
     }
-    release=term.takeOver(screen);nextTrack(true);
+    release=term.takeOver(screen);nextTrack(true,true);
     document.addEventListener('keydown',onKey,true);signal?.addEventListener('abort',finish,{once:true});
   });
 }

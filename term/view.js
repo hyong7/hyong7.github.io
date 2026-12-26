@@ -24,7 +24,7 @@ export function createTerminal(shell,suffix='') {
   frame.querySelector('.prompt-user').textContent=shell.user+':';
   const form=frame.querySelector('#shell-form');
   const scrollbar=frame.querySelector('#terminal-scrollbar'),scrollThumb=frame.querySelector('#terminal-thumb');
-  const {syncScroll,dispose}=attachScrollbar({terminal,initial,scrollback,scrollbar,scrollThumb});
+  const {syncScroll,dispose:disposeScrollbar}=attachScrollbar({terminal,initial,scrollback,scrollbar,scrollThumb});
   if(suffix){
     for(const node of frame.querySelectorAll('[id]'))node.id+=suffix;
     form.querySelector('label').htmlFor=input.id;
@@ -34,14 +34,23 @@ export function createTerminal(shell,suffix='') {
   const showPrompt=()=>{terminal.scrollTop=terminal.scrollHeight;syncScroll();};
   function print(s='',cls='output'){if(s!=='')scrollback.append(el('div',cls,String(s).replace(/\n$/,'')));}
   function blank(){scrollback.append(el('div','half-gap'));}
-  function clear(){initial.hidden=true;scrollback.replaceChildren();}
+  // Resources created by scrollback content belong to this terminal.
+  const resources=new Set();
+  let disposed=false;
+  function own(cleanup){if(disposed)cleanup();else resources.add(cleanup);}
+  function clearResources(){for(const cleanup of resources)cleanup();resources.clear();}
+  function clear(){clearResources();initial.hidden=true;scrollback.replaceChildren();}
+  function dispose(){
+    if(disposed)return;
+    disposed=true;clearResources();disposeScrollbar();
+  }
   function echoPrompt(raw,path){
     const row=el('div','line echo');
     row.append(el('span','prompt-user',shell.user+':'),el('span','prompt-path',path),el('span','dim','$ '),document.createTextNode(raw));
     scrollback.append(row);
   }
   let alternate=null;
-  function focus(){(alternate?.target||input).focus({preventScroll:true});}
+  function focus(){if(!disposed)(alternate?.target||input).focus({preventScroll:true});}
   function isTakenOver(){return alternate!==null;}
   function takeOver(screen,target=screen){
     if(alternate)throw Error('terminal is already in use');
@@ -55,5 +64,5 @@ export function createTerminal(shell,suffix='') {
       terminal.scrollTop=previousScroll;syncScroll();focus();
     };
   }
-  return {focus,isTakenOver,takeOver,frame,terminal,initial,scrollback,input,form,cwdLabel,syncScroll,showPrompt,print,blank,clear,echoPrompt,dispose};
+  return {focus,isTakenOver,takeOver,own,frame,terminal,initial,scrollback,input,form,cwdLabel,syncScroll,showPrompt,print,blank,clear,echoPrompt,dispose};
 }

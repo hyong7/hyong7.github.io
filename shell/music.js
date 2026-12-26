@@ -7,12 +7,27 @@ export function createRadioQueue(random=Math.random){
   const played=new Set();
   return (eligible,current)=>{
     if(!eligible.length)return undefined;
+    // A track selected by another queue still counts as heard in this cycle.
+    if(eligible.includes(current))played.add(current);
     let pool=eligible.filter(index=>!played.has(index));
     if(!pool.length){played.clear();pool=[...eligible];}
     if(pool.length>1)pool=pool.filter(index=>index!==current);
     const next=pool[Math.floor(random()*pool.length)];
     played.add(next);
     return next;
+  };
+}
+
+// Manual discovery can reach every configured track, while automatic radio
+// rotation remains limited to sources that have actually been linked.
+export function createRadioStation(tracks,hasSource,random=Math.random){
+  const discover=createRadioQueue(random),play=createRadioQueue(random);
+  const all=tracks.map((_,i)=>i);
+  return {
+    next(current,{automatic=false}={}){
+      const linked=all.filter(i=>hasSource(tracks[i]));
+      return automatic&&linked.length?play(linked,current):discover(all,current);
+    }
   };
 }
 

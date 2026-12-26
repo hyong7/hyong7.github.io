@@ -1,5 +1,5 @@
 import {el} from '../term/dom.js';
-import {mountReader} from './reader.js?v=radio-1';
+import {mountReader} from './reader.js?v=core-2';
 import {createPrefix,shouldExitOnEscape} from './tmux.js?v=tmux-esc-1';
 
 export function createWorkspace(root,term) {
@@ -9,9 +9,12 @@ export function createWorkspace(root,term) {
   splitPane.setAttribute('aria-hidden','true');
   workspace.append(terminalFrame,splitPane);root.append(workspace);
   const prefix=createPrefix();
-  let activeWindow='terminal',session=null;
+  const lifetime=new AbortController();
+  const signal=lifetime.signal;
+  let activeWindow='terminal',session=null,promptTimer=0,disposed=false;
 
   function focusWindow(name=activeWindow) {
+    if(disposed)return;
     activeWindow=name==='side'&&session?'side':'terminal';
     if(activeWindow==='side'){
       if(session.reader)session.reader.pane.focus({preventScroll:true});
@@ -35,27 +38,27 @@ export function createWorkspace(root,term) {
     if(shouldExitOnEscape(event,hasUpperProgram)){
       event.preventDefault();event.stopPropagation();close();
     }
-  },true);
+  },{capture:true,signal});
   document.addEventListener('pointerdown',event=>{
     if(terminalFrame.contains(event.target))activeWindow='terminal';
     else if(session&&splitPane.contains(event.target))activeWindow='side';
-  },true);
+  },{capture:true,signal});
   document.addEventListener('focusin',event=>{
     if(terminalFrame.contains(event.target))activeWindow='terminal';
     else if(session&&splitPane.contains(event.target))activeWindow='side';
     else focusWindow();
-  });
+  },{signal});
   document.addEventListener('focusout',()=>queueMicrotask(()=>{
-    if(document.hasFocus()&&(document.activeElement===document.body||document.activeElement===document.documentElement))focusWindow();
-  }));
-  document.addEventListener('click',event=>{if(!workspace.contains(event.target))focusWindow();});
+    if(!disposed&&document.hasFocus()&&(document.activeElement===document.body||document.activeElement===document.documentElement))focusWindow();
+  }),{signal});
+  document.addEventListener('click',event=>{if(!workspace.contains(event.target))focusWindow();},{signal});
   window.addEventListener('blur',()=>{
     if(session&&splitPane.contains(document.activeElement))activeWindow='side';
-  });
+  },{signal});
   window.addEventListener('focus',()=>{
     if(session&&splitPane.contains(document.activeElement)){activeWindow='side';return;}
     focusWindow();
-  });
+  },{signal});
 
   function isCurrent(token){return session===token;}
   function hasPane(){return session!==null;}
@@ -67,10 +70,13 @@ export function createWorkspace(root,term) {
     workspace.classList.remove('split');
     splitPane.setAttribute('aria-hidden','true');
     splitPane.replaceChildren();
-    focusWindow('terminal');setTimeout(showPrompt,320);
+    if(!disposed){
+      focusWindow('terminal');
+      clearTimeout(promptTimer);promptTimer=setTimeout(()=>{if(!session&&!disposed)showPrompt();},320);
+    }
   }
   function split(sideTerm,onClose){
-    close();
+    close();clearTimeout(promptTimer);
     const token={term:sideTerm,onClose,reader:null};
     session=token;
     splitPane.replaceChildren(sideTerm.frame);
@@ -100,8 +106,13 @@ export function createWorkspace(root,term) {
     });
   }
   function reveal(){
-    if(workspace.classList.contains('ready'))return;
+    if(disposed||workspace.classList.contains('ready'))return;
     workspace.classList.add('ready');syncScroll();focusWindow('terminal');
   }
-  return {focusWindow,split,read,close,hasPane,isCurrent,reveal};
+  function dispose(){
+    if(disposed)return;
+    disposed=true;lifetime.abort();clearTimeout(promptTimer);close();
+    term.dispose();workspace.remove();
+  }
+  return {focusWindow,split,read,close,hasPane,isCurrent,reveal,dispose};
 }

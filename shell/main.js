@@ -1,12 +1,12 @@
-import {FileSystem,PATH} from './fs.js?v=root-cwd-1';
+import {FileSystem,PATH} from './fs.js?v=core-2';
 import {commands,commandList,dispatch} from './registry.js?v=radio-1';
 import {parse} from './parser.js';
 import {result} from './args.js';
 import {buildCourses,isOpenAccess} from './coursework.js?v=courses-1';
-import {renderNeofetch} from '../term/neofetch.js?v=courses-1';
+import {renderNeofetch} from '../term/neofetch.js?v=core-2';
 import {browseCoursework} from '../term/coursework.js?v=tmux-1';
-import {createTerminal} from '../term/view.js?v=tmux-1';
-import {showMusic} from '../term/music.js?v=radio-1';
+import {createTerminal} from '../term/view.js?v=core-2';
+import {showMusic} from '../term/music.js?v=core-2';
 
 const quote=value=>"'"+String(value).replace(/'/g,"'\\''")+"'";
 
@@ -15,7 +15,9 @@ export async function startShell({config,readText,term,wm}) {
   const fs=new FileSystem(readText,commandList,HOME,shell.cwd);
   for(const [path,text] of config.documents)fs.add('/'+path,text);
   let documents=[];
-  try{documents=await fs.loadDocuments();}catch(error){console.error(error);}
+  const documentErrors=[];
+  try{documents=await fs.loadDocuments((path,error)=>documentErrors.push(path+': '+error.message));}
+  catch(error){documentErrors.push(error.message);}
   const courses=buildCourses(config.coursework,documents);
   const assignments=courses.flatMap(course=>course.assignments);
   const musicFiles=new Map();
@@ -30,15 +32,13 @@ export async function startShell({config,readText,term,wm}) {
     function pathLabel(){return fs.cwd===HOME||fs.cwd.startsWith(HOME+'/')?'~'+fs.cwd.slice(HOME.length):fs.cwd;}
     function updatePrompt(){cwdLabel.textContent=pathLabel();}
     function echoPrompt(raw){term.echoPrompt(raw,pathLabel());}
-    function neofetch(){renderNeofetch(scrollback,config.neofetch,theme,courses);}
+    function neofetch(){term.own(renderNeofetch(scrollback,config.neofetch,theme,courses));}
     function home(){clear();echoPrompt('neofetch');neofetch();terminal.scrollTop=0;}
     function openCommand(target){return 'open '+quote(target.name);}
     function startTmux(command){
       if(token)throw Error('already inside tmux');
       const childTerm=createTerminal(shell,'-tmux');
-      const childFs=new FileSystem(readText,commandList,HOME,fs.cwd);
-      for(const [path,text] of config.documents)childFs.add('/'+path,text);
-      for(const [path,text] of documents)childFs.add(HOME+'/'+path,text);
+      const childFs=fs.fork();
       const controller=new AbortController();
       const childToken=wm.split(childTerm,()=>controller.abort());
       const child=createSession(childTerm,childFs,childToken,controller.signal);
@@ -122,6 +122,9 @@ export async function startShell({config,readText,term,wm}) {
 
   const main=createSession(term,fs);
   await main.run(shell.startup);
+  if(documentErrors.length){
+    term.print('Some coursework content is unavailable:\n'+documentErrors.join('\n'),'output dim');term.blank();
+  }
   term.terminal.scrollTop=0;
   setTimeout(wm.reveal,1500);
   if(document.fonts?.ready)document.fonts.ready.then(wm.reveal);else wm.reveal();

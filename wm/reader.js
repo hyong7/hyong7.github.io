@@ -24,7 +24,11 @@ export function mountReader(pane,target,quit,onPrefix=()=>false){
   for(const hint of readerHints)footer.append(el('span','coursework-tui-hint',hint));
   const bottom=el('button','reader-bottom','Go to bottom');
   bottom.type='button';bottom.disabled=true;
-  footer.append(bottom);
+  const external=el('a','reader-link','Open in tab');external.href=target.url;
+  external.target='_blank';external.rel='noopener noreferrer';
+  const close=el('button','reader-close','Close');close.type='button';
+  close.addEventListener('click',quit);
+  footer.append(bottom,external,close);
   bottom.addEventListener('click',()=>{
     if(goToBottom(boundDocument?.scrollingElement))pane.focus({preventScroll:true});
   });
@@ -50,6 +54,7 @@ export function mountReader(pane,target,quit,onPrefix=()=>false){
     boundDocument=null;
     try{boundDocument=page.contentDocument;boundDocument?.addEventListener('keydown',onKey,true);}catch{/* The browser isolates external origins. */}
     bottom.disabled=!boundDocument?.scrollingElement;
+    bottom.title=bottom.disabled?'This page cannot be controlled across origins. Open it in a separate tab.':'';
   }
   page.addEventListener('load',bindDocument);
   pane.addEventListener('keydown',onKey,true);

@@ -9,7 +9,7 @@ import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 import {readerAction,readerHints,goToBottom} from '../wm/reader.js';
 import {createPrefix,shouldExitOnEscape} from '../wm/tmux.js';
-import {createRadioQueue,flattenMusic,formatTime,musicAction} from '../shell/music.js';
+import {createRadioQueue,createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -264,4 +264,51 @@ test('tmux Esc falls back to pane exit only at shell level',()=>{
   assert.equal(shouldExitOnEscape({key:'Escape',defaultPrevented:true},false),false);
   assert.equal(shouldExitOnEscape({key:'Escape',isComposing:true},false),false);
   assert.equal(shouldExitOnEscape({key:'q'},false),false);
+});
+
+test('fork inherits mounted paths and OLDPWD without sharing the directory cursor',async()=>{
+  const {fs}=await context('/');
+  for(const directory of ['/etc','/home/yung/coursework/intro-ai']){
+    fs.cd(directory);
+    const before=fs.previous,child=fs.fork();
+    assert.equal(child.cwd,directory);
+    assert.equal(child.previous,before);
+    assert.deepEqual(child.list('.'),fs.list('.'));
+    assert.equal(await child.read('/etc/shell.json'),await fs.read('/etc/shell.json'));
+    child.cd('-');
+    assert.equal(child.cwd,before);
+    assert.equal(fs.cwd,directory);
+    child.add('/tmp/child.txt','content');
+    assert(!fs.exists('/tmp/child.txt'));
+  }
+});
+
+test('document mounting keeps successful documents when one fails',async()=>{
+  const read=async path=>{
+    if(path==='content/manifest.json')return JSON.stringify(['ok.md','bad.md']);
+    if(path==='content/ok.md')return 'ok';
+    throw Error('404');
+  };
+  const fs=new FileSystem(read,commandList,HOME,'/');
+  const errors=[];
+  assert.deepEqual(await fs.loadDocuments((path,error)=>errors.push([path,error.message])),[['ok.md','ok']]);
+  assert.deepEqual(errors,[['bad.md','404']]);
+  assert.equal(await fs.read(HOME+'/ok.md'),'ok');
+  assert(!fs.exists(HOME+'/bad.md'));
+});
+
+test('manual radio discovery can reach unlinked tracks while autoplay stays playable',()=>{
+  const tracks=[{id:'one'},{id:'two'},{id:'three'}],linked=new Set(['one']);
+  const station=createRadioStation(tracks,t=>linked.has(t.id),()=>0);
+  assert.equal(station.next(-1,{automatic:true}),0);
+  assert.equal(station.next(0,{automatic:true}),0);
+  const discovered=station.next(0);
+  assert.notEqual(discovered,0);
+  linked.add(tracks[discovered].id);
+  const other=station.next(discovered);
+  assert.notEqual(other,discovered);
+  assert.equal(new Set([0,discovered,other]).size,3);
+  const automatic=station.next(other,{automatic:true});
+  assert(linked.has(tracks[automatic].id));
+  assert.notEqual(station.next(automatic,{automatic:true}),automatic);
 });

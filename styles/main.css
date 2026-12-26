@@ -65,8 +65,10 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
 .reader-pane.reader-active { display: flex; flex-direction: column; }
 .reader-active .split-page { flex: 1 1 0; height: auto; min-height: 0; }
 .reader-active .reader-footer { margin: 0; padding: .4em 12px; flex: none; gap: .3em 1ch; }
-.reader-bottom { margin-left: auto; font: inherit; line-height: 1.1; color: inherit; background: transparent; padding: .18em .65ch; border: 1px solid currentColor; cursor: pointer; white-space: nowrap; }
-.reader-bottom:hover,.reader-bottom:focus-visible { color: var(--status-bg); background: var(--status-fg); outline: none; }
+.reader-bottom,.reader-close { font: inherit; line-height: 1.1; color: inherit; background: transparent; padding: .18em .65ch; border: 1px solid currentColor; cursor: pointer; white-space: nowrap; }
+.reader-bottom { margin-left: auto; }
+.reader-link { color: inherit; white-space: nowrap; }
+.reader-bottom:hover,.reader-bottom:focus-visible,.reader-close:hover,.reader-close:focus-visible { color: var(--status-bg); background: var(--status-fg); outline: none; }
 .reader-bottom:disabled { opacity: .45; cursor: default; }
 .workspace.split .split-pane { visibility: visible; opacity: 1; border-left: 1px solid var(--green); }
 .line, .output, pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -115,7 +117,11 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 @media (max-width: 600px) {
   body { font-size: 16px; line-height: 1.25; }
   .workspace, .workspace.split { width: calc(100% - 8px); height: calc(100dvh - 8px); margin: 4px auto; }
-  .workspace.split { gap: 0; }
+  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 0fr); transition: grid-template-rows .3s ease, opacity 150ms ease-out; }
+  .workspace.split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: 0; }
+  .workspace.split .split-pane { border-left: 0; border-top: 1px solid var(--green); }
+  .workspace.split .tux-art { font-size: clamp(7px, 2.05vw, 10.5px); }
+  .reader-active .reader-footer { font-size: .8em; padding-inline: 8px; }
   .terminal { --terminal-pad-x: 14px; width: 100%; height: 100%; margin: 0; padding: max(15px, env(safe-area-inset-top)) var(--terminal-pad-x) max(18px, env(safe-area-inset-bottom)); }
   .art { font-size: clamp(8px, 2.8vw, 13px); line-height: 1.35; }
   .tux-art { font-size: clamp(7px, 2.05vw, 10.5px); }
@@ -154,3 +160,7 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .music-key,.music-bar { padding: 0; border: 0; background: none; color: var(--fg); font: inherit; cursor: pointer; }
 .music-key:hover,.music-key:focus-visible,.music-bar:hover,.music-bar:focus-visible { color: var(--accent); outline: none; }
 .music-bar { color: var(--green); white-space: nowrap; font-size: clamp(7px, 3.8cqi, 1rem); text-align: left; width: max-content; max-width: 100%; }
+
+.startup-error { max-width: 56ch; margin: 2rem auto; padding: 1.5rem; color: var(--fg, #e6e6e6); background: var(--terminal, #20242b); border: 1px solid var(--line, #4a515d); border-radius: 8px; font: 1rem/1.5 var(--mono, monospace); overflow-wrap: anywhere; }
+.startup-error h1 { color: var(--accent, #acd2cc); font-size: 1.2em; margin: 0 0 .75em; }
+.startup-error .cmd { color: var(--fg, #e6e6e6); }

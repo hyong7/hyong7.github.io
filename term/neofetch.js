@@ -1,6 +1,6 @@
 import {el,cmd,validUrl} from './dom.js';
 import {isOpenAccess} from '../shell/coursework.js?v=courses-1';
-import '../assets/tux.js';
+import {mountTux} from './tux.js';
 
 const icons=new URL('../assets/icons/',import.meta.url);
 
@@ -69,5 +69,5 @@ export function renderNeofetch(container,config,theme,courses) {
     palette.append(row);
   }
   info.append(palette);layout.append(penguin,info);container.append(layout);
-  globalThis.TuxAscii.mount(penguin);
+  return mountTux(penguin);
 }

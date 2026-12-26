@@ -2,7 +2,7 @@
 
 A standalone static homepage, with a profile, coursework index, and a small browser-based shell.
 
-`index.html` is only the application host. `main.js` loads configuration files in `etc/`: `neofetch.json` defines profile information; `coursework.json` defines courses and their access status; `theme.json` owns colors, font family and ANSI palette; `shell.json` owns startup, username and metadata. `term/` handles rendering and scrolling; `wm/` handles window layout, focus and splitting; `styles/` contains CSS; `assets/` contains fonts, icons and the Tux animation. The shell maps these configuration files into the read-only virtual `/etc`.
+`index.html` is only the application host. `main.js` loads configuration files in `etc/`: `neofetch.json` defines profile information; `coursework.json` defines courses and their access status; `theme.json` owns colors, font family and ANSI palette; `shell.json` owns startup, username and metadata. `term/` owns rendering, scrolling and per-terminal resources; `wm/` handles window layout, focus, splitting and reader lifecycle; `styles/` contains CSS; `assets/` contains fonts, icons and the pure Tux renderer. The shell maps these configuration files into the read-only virtual `/etc`.
 
 Documents live in `content/` and are mapped into `/home/yung` in the shell.
 Edit `content/profile.md` for the profile, or replace `Not published yet.` with the external URL in the appropriate `content/coursework/<course-id>/assignment-*.md` file. Set the course status to `open-access` in `etc/coursework.json` to enable its assignment list. Existing published HTML URLs are unchanged. GitHub Pages generates the document index automatically on deployment.
@@ -18,16 +18,18 @@ parsing. It is a browser shell implementing a subset of GNU/POSIX behavior,
 not GNU Coreutils itself. `open ASSIGNMENT` (or `open URL`) displays a page in
 the split pane, and bare `open` toggles the pane. Bare `test` is an alias
 for that toggle; `test EXPRESSION` evaluates a condition. `tmux` opens an
-interactive second shell; `tmux -c "open assignment-01"` launches a command
+interactive second shell with its own history and directory cursor inherited from the already-mounted filesystem; `tmux -c "open assignment-01"` launches a command
 in its own pane, which closes when the command exits. The coursework picker
 uses the same command. Press `Esc` in a shell pane or `Ctrl-b` then `x` to
 close the second pane. `Ctrl-b` then `o` switches focus. This is a two-pane, browser-based tmux-style
 implementation rather than the native tmux server.
 
 `music` opens a random radio player. `etc/music.json` contains the track pool and
-album art; `n` skips to a random track, and playback advances automatically.
-When audio sources are linked, only playable tracks enter the rotation. Press
+album art; `n` discovers another random track in the entire catalog, including unlinked tracks.
+Automatic playback rotates only among tracks with linked audio, so discovering and attaching another track remains possible after the first attachment. Press
 `f` to attach a local audio file to the current track for the browser session,
 or configure an authorized `src` under `assets/music/`. No audio is bundled.
 
-Run `npm test` to exercise the command modules without a browser.
+On narrow screens the split uses a vertical layout; the reader retains its keyboard controls for same-origin pages and offers an explicit open-in-tab fallback for external pages. Tux animation is mounted per terminal, suspended offscreen or under reduced-motion preferences, and disposed with its scrollback.
+
+Run `npm test` to exercise the shell, radio policy, renderer lifecycle and MLP without a browser. The Pages workflow regenerates the content index and runs these tests before deployment; pull requests run tests without publishing.

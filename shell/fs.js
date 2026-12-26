@@ -16,6 +16,16 @@ export class FileSystem {
     this.cd(cwd);
     this.previous=this.cwd;
   }
+  // The child gets an independent directory cursor and the already-mounted,
+  // read-only filesystem rather than rebuilding it before its cwd exists.
+  fork() {
+    const child=new FileSystem(this.readText,[],this.home);
+    child.files=new Map(this.files);
+    child.directories=new Set(this.directories);
+    child.cwd=this.cwd;
+    child.previous=this.previous;
+    return child;
+  }
   resolve(path='') {
     if(path==='~')path=this.home;
     else if(path.startsWith('~/'))path=this.home+path.slice(1);
@@ -60,9 +70,16 @@ export class FileSystem {
     return Promise.all(paths.map(async name=>({name,text:name==='-'?stdin:await this.read(name)})));
   }
   async source(paths, stdin='') {return (await this.sources(paths,stdin)).map(x=>x.text).join('');}
-  async loadDocuments() {
+  async loadDocuments(onError) {
     const manifest=JSON.parse(await this.readText('content/manifest.json'));
-    const entries=await Promise.all(manifest.map(async path=>[path,await this.readText('content/'+path)]));
+    if(!Array.isArray(manifest)||manifest.some(path=>typeof path!=='string'))throw Error('Invalid content manifest');
+    const entries=[];
+    const results=await Promise.allSettled(manifest.map(async path=>[path,await this.readText('content/'+path)]));
+    for(const [index,outcome] of results.entries()){
+      if(outcome.status==='fulfilled')entries.push(outcome.value);
+      else if(onError)onError(manifest[index],outcome.reason);
+      else throw outcome.reason;
+    }
     for(const [path,text] of entries)this.add(this.home+'/'+path,text);
     return entries;
   }
