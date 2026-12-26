@@ -23,20 +23,4 @@ code{font:inherit;color:var(--green);overflow-wrap:anywhere}
 .terminal-example{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 'IBM Plex Mono',monospace;margin:12px 0 15px;box-shadow:0 6px 16px #0004}
 .terminal-example span{color:var(--green)}
 .links{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:18px}
-.mlp-report{max-width:1080px}
-.network-panel{border:1px solid var(--rule);background:var(--panel);border-radius:10px;padding:15px 12px 14px;margin-top:0;box-shadow:0 7px 24px #0004}
-#network{display:block;width:100%;height:clamp(290px,43vw,405px)}
-.legend{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 20px;font-size:12px;color:var(--muted)}
-.legend span{display:flex;align-items:center;gap:7px}
-.legend i{display:inline-block;width:19px;height:2px}
-.legend .positive{background:var(--blue)}
-.legend .negative{background:var(--red)}
-.controls{display:grid;grid-template-columns:1fr 1fr 1fr .75fr;gap:18px;margin-top:24px}
-.controls label{display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
-.controls output{color:var(--fg);font-variant-numeric:tabular-nums}
-input[type=range]{grid-column:1/-1;width:100%;margin:8px 0;accent-color:var(--blue)}
-select{grid-column:1/-1;width:100%;font:inherit;padding:7px 10px;background:var(--panel);border:1px solid var(--rule);border-radius:5px;color:var(--fg)}
-.prediction{display:flex;flex-direction:column;border-left:1px solid var(--rule);padding-left:18px;color:var(--muted);font-size:13px}
-.prediction output{font-size:27px;color:var(--green);line-height:1.45;font-weight:700}
-.formula{font-size:13px;color:var(--muted);border-top:1px solid var(--rule);padding-top:17px;margin-top:28px}
-@media(max-width:650px){.report{padding:22px 16px 36px}.report-header{margin-bottom:28px}.lead{margin-bottom:22px}.controls{grid-template-columns:1fr 1fr;gap:22px 16px}.network-panel{padding:8px 4px 12px}.prediction{padding-left:12px}.legend{gap:5px 12px}}
+@media(max-width:650px){.report{padding:22px 16px 36px}.report-header{margin-bottom:28px}.lead{margin-bottom:22px}}

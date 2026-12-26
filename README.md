@@ -35,3 +35,5 @@ On narrow screens the split uses a vertical layout; the reader retains its keybo
 Run `npm test` to exercise the shell, radio policy, renderer lifecycle and MLP without a browser. The Pages workflow regenerates the content index and runs these tests before deployment; pull requests run tests without publishing.
 
 The deployment stamps all local ES-module and stylesheet entry URLs with the same Git commit hash in the generated Pages artifact. Source files retain plain relative imports, and the published module graph no longer depends on manually maintained cache-busting versions. The GitHub Pages source must be set to GitHub Actions so publishing cannot bypass the test job.
+
+The MLP lab in `content/coursework/assignment-02.html` implements binary classification, mini-batch SGD and backpropagation in plain JavaScript. Its `mlp/` modules separate seeded data and feature transforms, the numerical network, experiment state, canvas rendering, and UI controls. The exercise uses independent training and test splits, live loss and activation maps, and configurable topology without external libraries.

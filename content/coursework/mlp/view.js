@@ -1,66 +1,164 @@
-import {layers,forward} from './model.js';
+import {features} from './data.js';
+import {defaults,createExperiment,trainEpoch,inferPoint,sampleFields} from './experiment.js';
+import {drawNetwork,drawDecision,drawInspector,drawLoss,neuronName} from './render.js';
 
-const canvas=document.querySelector('#network'),ctx=canvas.getContext('2d');
-const x1=document.querySelector('#x1'),x2=document.querySelector('#x2'),activation=document.querySelector('#activation');
-const labels=['输入层','隐藏层 1','隐藏层 2','输出层'];
-const names=[['x₁','x₂'],['h₁','h₂','h₃','h₄'],['h′₁','h′₂','h′₃'],['ŷ']];
-const minus=n=>Object.is(n,-0)?0:n;
-const fmt=n=>minus(n).toFixed(2);
+const $=id=>document.getElementById(id);
+const config={...defaults,featureIds:[...defaults.featureIds],hidden:[...defaults.hidden]};
+const canvases={network:$('network'),decision:$('decision'),inspector:$('neuron-map'),loss:$('loss-chart')};
+let state=createExperiment(config);
+let selected={layer:1,index:0},probe={x:.35,y:-.4},positions=[],decisionBounds=null;
+let running=false,pendingFrame=0,dirty=true,lastDraw=0;
+const fmt=value=>Number.isFinite(value)?value.toFixed(3):'—';
 
-function draw(values){
-  const width=canvas.clientWidth,height=canvas.clientHeight;
-  if(!width||!height)return;
-  const dpr=Math.min(window.devicePixelRatio||1,2);
-  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const small=width<560,r=small?15:22;
-  const padding=small?27:55,step=(width-2*padding)/3;
-  const yTop=small?65:77,yBottom=height-(small?29:42);
-  const positions=values.map((layer,i)=>layer.map((_,j)=>{
-    const count=layer.length;
-    const baseSpacing=(yBottom-yTop)/3;
-    return {x:padding+i*step,y:(yTop+yBottom)/2+(j-(count-1)/2)*baseSpacing};
-  }));
-  ctx.lineCap='round';
-  layers.forEach(({weights},l)=>{
-    weights.forEach((row,j)=>row.forEach((weight,k)=>{
-      const a=positions[l][k],b=positions[l+1][j];
-      const influence=Math.min(1,Math.abs(values[l][k]*weight));
-      ctx.globalAlpha=.30+.6*influence;
-      ctx.strokeStyle=weight>=0?'#81a2be':'#cc6666';
-      ctx.lineWidth=.65+Math.abs(weight)*2;
-      ctx.beginPath();ctx.moveTo(a.x+r,a.y);ctx.lineTo(b.x-r,b.y);ctx.stroke();
-    }));
-  });
-  ctx.globalAlpha=1;
-  ctx.textAlign='center';
-  ctx.textBaseline='middle';
-  ctx.font=(small?'11px':'13px')+' IBM Plex Mono, Microsoft YaHei, PingFang SC, sans-serif';
-  ctx.fillStyle='#b9bdc5';
-  labels.forEach((label,i)=>ctx.fillText(label,padding+i*step,18));
-  positions.forEach((layer,i)=>layer.forEach((point,j)=>{
-    const value=values[i][j],active=Math.min(1,Math.abs(value));
-    const {x,y}=point;
-    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
-    ctx.fillStyle=i===3?'#343b29':value<0?'#402d34':'#2d3947';ctx.fill();
-    ctx.strokeStyle=i===3?'#b5bd68':value<0?'#cc6666':'#81a2be';
-    ctx.lineWidth=1.2+active*1.1;ctx.stroke();
-    ctx.font=(small?'10px':'13px')+' IBM Plex Mono, monospace';
-    ctx.fillStyle='#eef0f4';ctx.fillText(fmt(value),x,y);
-    ctx.font=(small?'10px':'12px')+' IBM Plex Mono, monospace';
-    ctx.fillStyle='#b9bdc5';ctx.fillText(names[i][j],x,y-r-10);
+function button(caption,label,action,disabled=false){
+  const element=document.createElement('button');
+  element.type='button';element.textContent=caption;element.setAttribute('aria-label',label);
+  element.disabled=disabled;element.addEventListener('click',action);
+  return element;
+}
+function syncRun(){
+  $('run').textContent=running?'Ⅱ 暂停':'▶ 训练';
+  $('run').setAttribute('aria-pressed',String(running));$('step').disabled=running;
+  $('status').textContent=running?'训练中':'已暂停';
+}
+function setRunning(value){
+  running=value;syncRun();requestDraw();
+}
+function requestDraw(){
+  dirty=true;
+  if(!pendingFrame)pendingFrame=requestAnimationFrame(tick);
+}
+function tick(time){
+  pendingFrame=0;
+  if(running){
+    trainEpoch(state,config);dirty=true;
+    if(!Number.isFinite(state.metrics.train.loss)){
+      running=false;syncRun();$('status').textContent='训练不稳定，请降低学习率或重置';
+    }
+  }
+  if(dirty&&(!running||time-lastDraw>=100)){
+    dirty=false;lastDraw=time;render();
+  }
+  if(running||dirty)pendingFrame=requestAnimationFrame(tick);
+}
+function rebuild(){
+  running=false;syncRun();state=createExperiment(config);
+  selected={layer:Math.min(1,state.network.topology.length-1),index:0};
+  syncArchitecture();syncNeurons();syncData();requestDraw();
+}
+function syncData(){
+  $('sample-count').textContent=state.data.train.length+' train / '+state.data.test.length+' test';
+  $('noise-value').value=Math.round(config.noise*100)+'%';
+  $('ratio-value').value=Math.round(config.trainRatio*100)+'%';
+}
+function syncFeatureControls(){
+  $('features').replaceChildren(...features.map(feature=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.checked=config.featureIds.includes(feature.id);
+    input.addEventListener('change',()=>{
+      if(!input.checked&&config.featureIds.length===1){input.checked=true;return;}
+      config.featureIds=features.filter(f=>f.id===feature.id?input.checked:config.featureIds.includes(f.id)).map(f=>f.id);
+      rebuild();
+    });
+    label.append(input,document.createTextNode(feature.label));return label;
   }));
 }
-function update(){
-  const input=[Number(x1.value),Number(x2.value)];
-  const values=forward(input,activation.value);
-  document.querySelector('#x1-value').value=input[0].toFixed(1);
-  document.querySelector('#x2-value').value=input[1].toFixed(1);
-  document.querySelector('#prediction').value=values.at(-1)[0].toFixed(3);
-  canvas.setAttribute('aria-label','MLP 前向传播：'+values.map((layer,i)=>labels[i]+' '+layer.map(fmt).join(', ')).join('；'));
-  draw(values);
+function syncArchitecture(){
+  $('topology').value=state.network.topology.join(' → ');
+  $('add-layer').disabled=config.hidden.length>=3;$('remove-layer').disabled=config.hidden.length===0;
+  $('layer-controls').replaceChildren(...config.hidden.map((size,index)=>{
+    const row=document.createElement('div');row.className='layer-control';
+    const label=document.createElement('span');label.textContent='H'+(index+1);
+    const value=document.createElement('output');value.value=String(size);
+    const change=delta=>{config.hidden[index]+=delta;rebuild();};
+    row.append(label,button('−','减少隐藏层 '+(index+1)+' 的神经元',()=>change(-1),size<=1),value,
+      button('+','增加隐藏层 '+(index+1)+' 的神经元',()=>change(1),size>=8));
+    return row;
+  }));
 }
-[x1,x2,activation].forEach(el=>el.addEventListener('input',update));
-new ResizeObserver(update).observe(canvas);
-document.fonts.ready.then(update);
-update();
+function syncNeurons(){
+  const options=state.network.topology.flatMap((count,layer)=>Array.from({length:count},(_,index)=>{
+    const option=document.createElement('option');option.value=layer+':'+index;
+    option.textContent=neuronName(state,layer,index)+(layer===0?' / 输入':layer===state.network.topology.length-1?' / 输出':' / 隐藏');
+    return option;
+  }));
+  $('neuron').replaceChildren(...options);$('neuron').value=selected.layer+':'+selected.index;
+}
+function selectNeuron(layer,index){
+  selected={layer,index};$('neuron').value=layer+':'+index;requestDraw();
+}
+function updateMetrics(){
+  const {metrics,epoch}=state;
+  $('epoch').value=String(epoch);$('train-loss').value=fmt(metrics.train.loss);$('test-loss').value=fmt(metrics.test.loss);
+  $('accuracy').value=(metrics.test.accuracy*100).toFixed(1)+'%';
+}
+function updateProbe(values){
+  $('prediction').value=fmt(values.at(-1)[0]);
+  $('neuron-value').value=fmt(values[selected.layer][selected.index]);
+  if(selected.layer===0){
+    $('neuron-parameters').textContent='输入特征 · 由当前坐标计算';
+  }else{
+    const {weights,bias}=state.network.layers[selected.layer-1],row=weights[selected.index];
+    const z=row.reduce((sum,weight,k)=>sum+weight*values[selected.layer-1][k],bias[selected.index]);
+    $('neuron-parameters').textContent='z='+fmt(z)+' · b='+fmt(bias[selected.index])+' · w=['+row.map(fmt).join(', ')+']';
+  }
+}
+function render(){
+  updateMetrics();
+  const values=inferPoint(state,probe),field=sampleFields(state,40);
+  positions=drawNetwork(canvases.network,state,field,values,selected);
+  decisionBounds=drawDecision(canvases.decision,state,field,probe,{showTest:$('show-test').checked,discrete:$('discrete').checked});
+  drawInspector(canvases.inspector,state,field,selected);
+  drawLoss(canvases.loss,state.history);
+  updateProbe(values);
+  canvases.network.setAttribute('aria-label','网络拓扑 '+state.network.topology.join('、')+'；选择神经元可以查看响应和参数。');
+}
+function changeExperiment(id,key,convert=value=>value){
+  $(id).addEventListener('change',event=>{config[key]=convert(event.target.value);rebuild();});
+}
+function changeOptimizer(id,key){$(id).addEventListener('change',event=>{config[key]=Number(event.target.value);});}
+function pointer(canvas,event){
+  const rect=canvas.getBoundingClientRect();return {x:event.clientX-rect.left,y:event.clientY-rect.top};
+}
+function setProbe(x,y){
+  probe={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))};
+  $('probe-x').value=probe.x.toFixed(2);$('probe-y').value=probe.y.toFixed(2);requestDraw();
+}
+$('run').addEventListener('click',()=>setRunning(!running));
+$('step').addEventListener('click',()=>{if(!running){trainEpoch(state,config);requestDraw();}});
+$('reset').addEventListener('click',rebuild);
+$('regenerate').addEventListener('click',()=>{config.seed++;rebuild();});
+$('add-layer').addEventListener('click',()=>{if(config.hidden.length<3){config.hidden.push(3);rebuild();}});
+$('remove-layer').addEventListener('click',()=>{if(config.hidden.length){config.hidden.pop();rebuild();}});
+changeExperiment('dataset','type');
+changeExperiment('activation','activation');
+changeExperiment('noise','noise',Number);
+changeExperiment('ratio','trainRatio',Number);
+for(const [id,output] of [['noise','noise-value'],['ratio','ratio-value']]){
+  $(id).addEventListener('input',event=>{$(output).value=Math.round(Number(event.target.value)*100)+'%';});
+}
+changeOptimizer('learning-rate','learningRate');changeOptimizer('batch','batchSize');changeOptimizer('regularization','l2');
+for(const id of ['show-test','discrete'])$(id).addEventListener('change',requestDraw);
+$('neuron').addEventListener('change',event=>selectNeuron(...event.target.value.split(':').map(Number)));
+canvases.network.addEventListener('pointerup',event=>{
+  const p=pointer(canvases.network,event);
+  const found=positions.find(node=>Math.abs(p.x-node.x)<=node.size/2&&Math.abs(p.y-node.y)<=node.size/2);
+  if(found)selectNeuron(found.layer,found.index);
+});
+canvases.decision.addEventListener('pointerup',event=>{
+  if(!decisionBounds)return;
+  const p=pointer(canvases.decision,event),{left,top,size}=decisionBounds;
+  if(p.x>=left&&p.x<=left+size&&p.y>=top&&p.y<=top+size){
+    setProbe(2*(p.x-left)/size-1,1-2*(p.y-top)/size);
+  }
+});
+for(const id of ['probe-x','probe-y'])$(id).addEventListener('change',()=>{
+  const x=Number($('probe-x').value),y=Number($('probe-y').value);
+  if(Number.isFinite(x)&&Number.isFinite(y))setProbe(x,y);
+});
+if(matchMedia('(max-width:980px)').matches)$('settings').open=false;
+const resize=new ResizeObserver(requestDraw);
+Object.values(canvases).forEach(canvas=>resize.observe(canvas));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)setRunning(false);});
+syncFeatureControls();syncArchitecture();syncNeurons();syncData();syncRun();
+requestDraw();document.fonts?.ready.then(requestDraw);

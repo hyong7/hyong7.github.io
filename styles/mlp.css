@@ -1,0 +1,85 @@
+/* MLP workbench — local terminal palette, independent of other reports. */
+.mlp-report{max-width:1360px;padding-top:28px}
+.mlp-report .report-header{margin-bottom:26px}
+.mlp-report section{margin-top:0}
+.lab-heading h1{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;letter-spacing:-.045em}
+.lab-heading h1 span{font-size:clamp(14px,2.5vw,20px);font-weight:400;color:var(--muted);letter-spacing:0}
+.lab-heading .lead{margin-bottom:22px}
+.panel{background:#222730;border:1px solid var(--rule);border-radius:8px;min-width:0}
+.runbar{display:flex;justify-content:space-between;align-items:stretch;gap:16px;flex-wrap:wrap;padding:12px 15px;margin-bottom:16px}
+.transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.button{font:inherit;font-size:13px;line-height:1.2;color:var(--fg);background:#303744;border:1px solid #475160;border-radius:4px;padding:8px 11px;cursor:pointer;white-space:nowrap}
+.button:hover:not(:disabled),.button:focus-visible{border-color:#a3bcbd;outline:none;background:#3b4654}
+.button.primary{background:#91c3b5;color:#172a28;border-color:#91c3b5;font-weight:700}
+.button.primary:hover:not(:disabled),.button.primary:focus-visible{background:#afd9cb}
+.button:disabled{opacity:.38;cursor:not-allowed}
+.button.compact{padding:5px 8px;font-size:12px}
+#status{font-size:12px;color:var(--muted);min-width:53px}
+.metrics{display:flex;gap:0;flex-wrap:wrap}
+.metric{padding:0 13px;border-left:1px solid var(--rule);min-width:96px;display:flex;flex-direction:column;justify-content:center;font-variant-numeric:tabular-nums}
+.metric span{font-size:11px;color:var(--muted);white-space:nowrap}
+.metric output{font-size:20px;line-height:1.25;color:var(--fg)}
+#accuracy{color:#91c3b5}
+.lab-grid{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:start;gap:16px}
+.settings{padding:13px 14px}
+.settings summary{color:var(--fg);font-size:14px;font-weight:700;cursor:pointer}
+.settings-content{display:grid;gap:16px;margin-top:12px}
+.settings fieldset{display:grid;gap:7px;min-width:0;border:0;border-top:1px solid var(--rule);padding:11px 0 0;margin:0}
+.settings legend{font-size:12px;color:#91c3b5;padding:0 8px 0 0}
+.settings label,.neuron-detail label,.probe label{font-size:12px;color:var(--muted)}
+.settings label.range-label{display:flex;align-items:center;justify-content:space-between}
+.settings output{color:var(--fg);font-variant-numeric:tabular-nums}
+.settings input[type=range]{width:100%;margin:0 0 5px;accent-color:#91c3b5}
+select,input[type=number]{width:100%;min-width:0;color:var(--fg);background:#191e26;border:1px solid #46505e;border-radius:4px;padding:7px 8px;font:inherit;font-size:12px}
+select:focus-visible,input:focus-visible{outline:1px solid #91c3b5;outline-offset:2px}
+.hyper-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.hyper-grid>div{display:grid;gap:5px;min-width:0}
+.features{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.features label{display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+.features input,.map-options input{accent-color:#91c3b5;margin:0}
+.detail{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.visuals{display:grid;gap:16px;min-width:0}
+.network-panel,.decision-panel,.loss-panel{padding:14px 15px}
+.panel-header{display:flex;align-items:flex-start;justify-content:space-between;gap:7px 12px;flex-wrap:wrap}
+.panel-header h2{font-size:15px;color:var(--fg);margin:0;letter-spacing:-.02em}
+.small-actions{display:flex;gap:6px}
+.layer-controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;min-height:25px}
+.layer-control{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:#1b2129;border:1px solid var(--rule);padding:3px 5px;border-radius:4px}
+.layer-control output{color:var(--fg);min-width:1ch;text-align:center}
+.layer-control button{font:inherit;color:var(--fg);background:transparent;border:0;border-radius:3px;padding:1px 5px;cursor:pointer}
+.layer-control button:hover:not(:disabled),.layer-control button:focus-visible{background:#3c4654}
+.layer-control button:disabled{opacity:.35;cursor:default}
+#network{display:block;width:100%;min-height:228px;cursor:pointer;touch-action:pan-y}
+.legend{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px 13px;font-size:11px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.legend i{display:inline-block;width:17px;height:2px;background:#91c3b5}
+.legend .positive{background:rgb(112,193,178)}
+.legend .negative{background:rgb(206,112,143)}
+.legend .test-line{background:#d7a0e4}
+.neuron-inspector{display:grid;grid-template-columns:82px minmax(0,1fr);gap:14px;align-items:center;border-top:1px solid var(--rule);margin-top:13px;padding-top:13px}
+#neuron-map{display:block;width:82px;height:82px;border:1px solid #475160}
+.neuron-detail{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1fr);gap:5px 12px;align-items:center}
+.neuron-detail select{grid-column:2}
+.neuron-readout{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}
+.neuron-readout output{color:#f2d28b;font-size:16px}
+#neuron-parameters{grid-column:1/-1;overflow-wrap:anywhere}
+.output-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-width:0}
+.map-options{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11px;color:var(--muted)}
+.map-options label{display:flex;gap:5px;align-items:center}
+#decision{display:block;width:100%;aspect-ratio:1;max-height:390px;cursor:crosshair;touch-action:pan-y}
+.decision-legend i.dot{width:8px;height:8px;border-radius:50%}
+.probe{border-top:1px solid var(--rule);margin-top:12px;padding-top:11px;display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:10px;align-items:end}
+.probe label{display:grid;gap:5px}
+.probe-result{display:flex;flex-direction:column;gap:1px;align-self:center}
+.probe-result span{font-size:11px;color:var(--muted)}
+.probe-result output{font-size:20px;color:#91c3b5;line-height:1.2;font-variant-numeric:tabular-nums}
+#loss-chart{display:block;width:100%;height:clamp(195px,24vw,270px);margin:9px 0 3px}
+.formula{border-top:1px solid var(--rule);padding-top:12px;margin-top:15px;font-size:12px;color:var(--muted)}
+.formula p{margin:0 0 7px}
+.lab-footer{margin-top:22px;font-size:11px;color:var(--muted)}
+@media(max-width:980px){.lab-grid{grid-template-columns:minmax(0,1fr)}.settings-content{grid-template-columns:1fr 1fr 1fr;gap:14px}.metric{min-width:88px}.runbar{gap:10px}.metrics{flex:1;justify-content:space-between}}
+@media(max-width:720px){.mlp-report{padding:19px 14px 30px}.lab-grid,.visuals,.output-grid{gap:12px}.settings-content{grid-template-columns:1fr 1fr}.network-panel,.decision-panel,.loss-panel{padding:11px 10px}.output-grid{grid-template-columns:minmax(0,1fr)}.metrics{flex-basis:100%}.metric{min-width:0;flex:1;padding:0 8px}.metric:first-child{border-left:0;padding-left:0}.metric output{font-size:18px}.metric span{font-size:10px}.runbar{padding:10px}.neuron-detail{grid-template-columns:1fr}.neuron-detail select{grid-column:1}}
+@media(max-width:430px){.settings-content{grid-template-columns:1fr}.lab-heading h1{gap:7px}.neuron-inspector{grid-template-columns:70px minmax(0,1fr);gap:9px}#neuron-map{width:70px;height:70px}.metric output{font-size:16px}.legend{gap:4px 9px}.button{padding:7px 9px}.transport{gap:5px}}
+
+/* Keep the actual decision boundary beside the network on desktop. */
+@media(min-width:1180px){.visuals{grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr);align-items:start}.output-grid{grid-template-columns:minmax(0,1fr)}.network-panel{grid-column:1}.output-grid{grid-column:2}.loss-panel .formula{font-size:11px}.runbar{position:sticky;top:8px;z-index:3;box-shadow:0 5px 16px #0003}}
