@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="可在浏览器中构建并训练多层感知机，观察神经元响应、分类边界与损失。">
+  <meta name="description" content="Interactive multilayer perceptron training workbench.">
   <title>Assignment 02 | MLP Lab — Yung</title>
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles/coursework.css">
@@ -12,56 +12,50 @@
 <body>
   <main class="report mlp-report">
     <header class="report-header">
-      <nav><a href="../../">~yung</a><span>/</span><span>assignment-02</span></nav>
-      <div class="identity">贺咏琪 · Artificial Intelligence</div>
+      <nav aria-label="Breadcrumb"><a href="../../">~yung</a><span>/</span><span>coursework</span><span>/</span><h1>mlp</h1></nav>
     </header>
-    <div class="lab-heading">
-      <h1>MLP Lab <span>多层感知机</span></h1>
-      <p class="lead">从随机权重出发，观察网络如何学习二维分类问题。</p>
-    </div>
-
-    <section class="runbar panel" aria-label="训练控制与指标">
+    <section class="runbar panel" aria-label="Training controls and metrics">
       <div class="transport">
-        <button id="run" class="button primary" type="button">▶ 训练</button>
-        <button id="step" class="button" type="button" title="执行一个完整训练轮次">单步</button>
-        <button id="reset" class="button" type="button">重置</button>
-        <output id="status" aria-live="polite">已暂停</output>
+        <button id="run" class="button primary" type="button">run</button>
+        <button id="step" class="button" type="button" title="Train one epoch">step</button>
+        <button id="reset" class="button" type="button">reset</button>
+        <output id="status" aria-live="polite">PAUSED</output>
       </div>
       <div class="metrics">
-        <div class="metric"><span>Epoch</span><output id="epoch">0</output></div>
-        <div class="metric"><span>训练损失</span><output id="train-loss">—</output></div>
-        <div class="metric"><span>测试损失</span><output id="test-loss">—</output></div>
-        <div class="metric"><span>测试准确率</span><output id="accuracy">—</output></div>
+        <div class="metric"><span>epoch</span><output id="epoch">0</output></div>
+        <div class="metric"><span>train loss</span><output id="train-loss">—</output></div>
+        <div class="metric"><span>test loss</span><output id="test-loss">—</output></div>
+        <div class="metric"><span>accuracy</span><output id="accuracy">—</output></div>
       </div>
     </section>
 
     <div class="lab-grid">
       <details class="panel settings" id="settings" open>
-        <summary>实验设置</summary>
+        <summary>settings</summary>
         <div class="settings-content">
           <fieldset>
-            <legend>数据</legend>
-            <label for="dataset">数据集</label>
+            <legend>DATA</legend>
+            <label for="dataset">dataset</label>
             <select id="dataset">
-              <option value="xor">异或 / XOR</option>
-              <option value="circle">同心圆 / Circle</option>
-              <option value="clusters">双簇 / Gaussian</option>
-              <option value="spiral">双螺旋 / Spiral</option>
+              <option value="xor">XOR</option>
+              <option value="circle">Circle</option>
+              <option value="clusters">Gaussian</option>
+              <option value="spiral">Spiral</option>
             </select>
-            <label class="range-label" for="noise">噪声 <output id="noise-value">5%</output></label>
+            <label class="range-label" for="noise">noise <output id="noise-value">5%</output></label>
             <input id="noise" type="range" min="0" max=".28" step=".01" value=".05">
-            <label class="range-label" for="ratio">训练集比例 <output id="ratio-value">70%</output></label>
+            <label class="range-label" for="ratio">train split <output id="ratio-value">70%</output></label>
             <input id="ratio" type="range" min=".5" max=".9" step=".05" value=".7">
-            <button id="regenerate" type="button" class="button">重新采样</button>
+            <button id="regenerate" type="button" class="button">resample</button>
             <div id="sample-count" class="detail"></div>
           </fieldset>
           <fieldset>
-            <legend>输入特征</legend>
+            <legend>FEATURES</legend>
             <div id="features" class="features"></div>
           </fieldset>
           <fieldset>
-            <legend>优化器 · SGD</legend>
-            <label for="activation">激活函数</label>
+            <legend>SGD</legend>
+            <label for="activation">activation</label>
             <select id="activation">
               <option value="tanh">Tanh</option>
               <option value="relu">ReLU</option>
@@ -70,23 +64,23 @@
             </select>
             <div class="hyper-grid">
               <div>
-                <label for="learning-rate">学习率</label>
+                <label for="learning-rate">lr</label>
                 <select id="learning-rate">
                   <option value=".01">0.01</option><option value=".03">0.03</option>
                   <option value=".1" selected>0.1</option><option value=".3">0.3</option>
                 </select>
               </div>
               <div>
-                <label for="batch">Batch size</label>
+                <label for="batch">batch</label>
                 <select id="batch">
                   <option value="8">8</option><option value="16">16</option><option value="24" selected>24</option>
                   <option value="32">32</option><option value="64">64</option>
                 </select>
               </div>
             </div>
-            <label for="regularization">L2 正则系数</label>
+            <label for="regularization">L2</label>
             <select id="regularization">
-              <option value="0">无</option><option value=".001">0.001</option>
+              <option value="0">off</option><option value=".001">0.001</option>
               <option value=".01">0.01</option><option value=".03">0.03</option>
             </select>
           </fieldset>
@@ -97,26 +91,26 @@
         <section class="panel network-panel">
           <div class="panel-header">
             <div>
-              <h2>网络拓扑</h2>
+              <h2>network</h2>
               <output id="topology" class="detail">2 → 4 → 3 → 1</output>
             </div>
             <div class="small-actions">
-              <button id="add-layer" class="button compact" type="button">＋ 层</button>
-              <button id="remove-layer" class="button compact" type="button">－ 层</button>
+              <button id="add-layer" class="button compact" type="button">+ layer</button>
+              <button id="remove-layer" class="button compact" type="button">− layer</button>
             </div>
           </div>
-          <div id="layer-controls" class="layer-controls" aria-label="隐藏层神经元数量"></div>
-          <canvas id="network" role="img" aria-label="神经网络结构及每个神经元在输入空间中的响应"></canvas>
+          <div id="layer-controls" class="layer-controls" aria-label="Hidden layer widths"></div>
+          <canvas id="network" role="img" aria-label="Network topology and neuron response maps"></canvas>
           <div class="legend">
-            <span><i class="positive"></i>正权重</span><span><i class="negative"></i>负权重</span>
-            <span>线宽表示 |w| · 方格表示响应</span>
+            <span><i class="positive"></i>+w</span><span><i class="negative"></i>−w</span>
+            <span>width = |w|</span>
           </div>
           <div class="neuron-inspector">
-            <canvas id="neuron-map" role="img" aria-label="所选神经元的响应图"></canvas>
+            <canvas id="neuron-map" role="img" aria-label="Selected neuron response map"></canvas>
             <div class="neuron-detail">
-              <label for="neuron">观察神经元</label>
+              <label for="neuron">neuron</label>
               <select id="neuron"></select>
-              <div class="neuron-readout"><span>激活值</span><output id="neuron-value">—</output></div>
+              <div class="neuron-readout"><span>a</span><output id="neuron-value">—</output></div>
               <div id="neuron-parameters" class="detail"></div>
             </div>
           </div>
@@ -125,15 +119,15 @@
         <div class="output-grid">
           <section class="panel decision-panel">
             <div class="panel-header">
-              <h2>决策区域</h2>
+              <h2>decision</h2>
               <div class="map-options">
-                <label><input id="show-test" type="checkbox" checked> 测试集</label>
-                <label><input id="discrete" type="checkbox"> 离散化</label>
+                <label><input id="show-test" type="checkbox" checked> test</label>
+                <label><input id="discrete" type="checkbox"> discrete</label>
               </div>
             </div>
-            <canvas id="decision" role="img" aria-label="二分类模型决策区域。实心点是训练样本，空心点是测试样本；点击可选择输入位置。"></canvas>
+            <canvas id="decision" role="img" aria-label="Decision boundary. Filled points: training; hollow points: test. Select a point to probe."></canvas>
             <div class="legend decision-legend">
-              <span><i class="dot negative"></i>类别 0</span><span><i class="dot positive"></i>类别 1</span><span>实心训练 · 空心测试</span>
+              <span><i class="dot negative"></i>class 0</span><span><i class="dot positive"></i>class 1</span><span>● train ○ test</span>
             </div>
             <div class="probe">
               <label>x₁<input id="probe-x" type="number" min="-1" max="1" step=".05" value=".35"></label>
@@ -142,19 +136,13 @@
             </div>
           </section>
           <section class="panel loss-panel">
-            <div class="panel-header"><h2>损失曲线</h2><span class="detail">BCE · 最近 240 轮</span></div>
-            <canvas id="loss-chart" role="img" aria-label="训练和测试二元交叉熵随训练轮次变化"></canvas>
-            <div class="legend"><span><i class="positive"></i>训练损失</span><span><i class="test-line"></i>测试损失</span></div>
-            <div class="formula">
-              <p><code>a = φ(Wx + b)</code></p>
-              <p><code>L = −[y ln ŷ + (1−y) ln(1−ŷ)]</code></p>
-              <p>输出层使用 sigmoid。每轮训练只更新训练集上的参数，测试集独立评估泛化能力。</p>
-            </div>
+            <div class="panel-header"><h2>loss</h2><span class="detail">BCE / 240 epochs</span></div>
+            <canvas id="loss-chart" role="img" aria-label="Training and test binary cross-entropy by epoch"></canvas>
+            <div class="legend"><span><i class="positive"></i>train</span><span><i class="test-line"></i>test</span></div>
           </section>
         </div>
       </div>
     </div>
-    <footer class="lab-footer">交互设计参考 <a href="https://playground.tensorflow.org/" target="_blank" rel="noopener noreferrer">TensorFlow Playground</a> · 本页使用独立的 JavaScript MLP 实现。</footer>
   </main>
   <script type="module" src="mlp/view.js"></script>
 </body>

@@ -17,9 +17,10 @@ function button(caption,label,action,disabled=false){
   return element;
 }
 function syncRun(){
-  $('run').textContent=running?'Ⅱ 暂停':'▶ 训练';
+  $('run').textContent=running?'pause':'run';
   $('run').setAttribute('aria-pressed',String(running));$('step').disabled=running;
-  $('status').textContent=running?'训练中':'已暂停';
+  $('status').textContent=running?'RUNNING':'PAUSED';
+  $('status').dataset.running=String(running);
 }
 function setRunning(value){
   running=value;syncRun();requestDraw();
@@ -33,7 +34,7 @@ function tick(time){
   if(running){
     trainEpoch(state,config);dirty=true;
     if(!Number.isFinite(state.metrics.train.loss)){
-      running=false;syncRun();$('status').textContent='训练不稳定，请降低学习率或重置';
+      running=false;syncRun();$('status').textContent='DIVERGED: lower lr / reset';
     }
   }
   if(dirty&&(!running||time-lastDraw>=100)){
@@ -71,15 +72,15 @@ function syncArchitecture(){
     const label=document.createElement('span');label.textContent='H'+(index+1);
     const value=document.createElement('output');value.value=String(size);
     const change=delta=>{config.hidden[index]+=delta;rebuild();};
-    row.append(label,button('−','减少隐藏层 '+(index+1)+' 的神经元',()=>change(-1),size<=1),value,
-      button('+','增加隐藏层 '+(index+1)+' 的神经元',()=>change(1),size>=8));
+    row.append(label,button('−','Decrease hidden layer '+(index+1)+' width',()=>change(-1),size<=1),value,
+      button('+','Increase hidden layer '+(index+1)+' width',()=>change(1),size>=8));
     return row;
   }));
 }
 function syncNeurons(){
   const options=state.network.topology.flatMap((count,layer)=>Array.from({length:count},(_,index)=>{
     const option=document.createElement('option');option.value=layer+':'+index;
-    option.textContent=neuronName(state,layer,index)+(layer===0?' / 输入':layer===state.network.topology.length-1?' / 输出':' / 隐藏');
+    option.textContent=neuronName(state,layer,index);
     return option;
   }));
   $('neuron').replaceChildren(...options);$('neuron').value=selected.layer+':'+selected.index;
@@ -96,7 +97,7 @@ function updateProbe(values){
   $('prediction').value=fmt(values.at(-1)[0]);
   $('neuron-value').value=fmt(values[selected.layer][selected.index]);
   if(selected.layer===0){
-    $('neuron-parameters').textContent='输入特征 · 由当前坐标计算';
+    $('neuron-parameters').textContent='input';
   }else{
     const {weights,bias}=state.network.layers[selected.layer-1],row=weights[selected.index];
     const z=row.reduce((sum,weight,k)=>sum+weight*values[selected.layer-1][k],bias[selected.index]);
@@ -111,7 +112,7 @@ function render(){
   drawInspector(canvases.inspector,state,field,selected);
   drawLoss(canvases.loss,state.history);
   updateProbe(values);
-  canvases.network.setAttribute('aria-label','网络拓扑 '+state.network.topology.join('、')+'；选择神经元可以查看响应和参数。');
+  canvases.network.setAttribute('aria-label','Network topology '+state.network.topology.join(' → ')+'. Select a neuron to inspect its response and parameters.');
 }
 function changeExperiment(id,key,convert=value=>value){
   $(id).addEventListener('change',event=>{config[key]=convert(event.target.value);rebuild();});
