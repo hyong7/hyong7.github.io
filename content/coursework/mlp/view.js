@@ -160,6 +160,7 @@ for(const id of ['probe-x','probe-y'])$(id).addEventListener('change',()=>{
 });
 // Keyboard controls share the same event handlers as their visible controls.
 document.addEventListener('keydown',event=>{
+  if(!$('playground').contains(event.target))return;
   const command=terminalCommand(event);if(!command)return;
   if(command==='pause'){event.preventDefault();setRunning(false);return;}
   if(command.startsWith('Arrow')){

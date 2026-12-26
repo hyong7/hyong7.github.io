@@ -7,7 +7,7 @@ export const activations={
   sigmoid,
   linear:x=>x
 };
-const derivative={
+export const activationDerivatives={
   relu:y=>y>0?1:0,
   tanh:y=>1-y*y,
   sigmoid:y=>y*(1-y),
@@ -67,7 +67,7 @@ export function gradients(network,samples){
         for(let k=0;k<previous.length;k++)g.weights[j][k]+=delta[j]*previous[k];
       }
       if(l>0){
-        const d=derivative[network.activation];
+        const d=activationDerivatives[network.activation];
         delta=previous.map((value,k)=>layer.weights.reduce((sum,row,j)=>sum+row[k]*delta[j],0)*d(value));
       }
     }

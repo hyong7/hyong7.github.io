@@ -1,19 +1,151 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Interactive multilayer perceptron training workbench.">
-  <title>Assignment 02 | MLP Lab — Yung</title>
+  <meta name="description" content="交互式多层感知机原理与训练实验：神经元、激活函数、XOR 和梯度下降。">
+  <title>Assignment 02 | MLP — Yung</title>
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles/coursework.css">
   <link rel="stylesheet" href="../../styles/mlp.css">
+  <link rel="stylesheet" href="../../styles/mlp-article.css">
 </head>
 <body>
-  <main class="report mlp-report" aria-label="MLP terminal workbench">
+  <main class="report mlp-report" aria-label="MLP interactive article and workbench">
     <header class="report-header">
-      <nav aria-label="Breadcrumb"><a href="../../">~yung</a><span>/</span><span>coursework</span><span>/</span><h1>mlp</h1></nav>
+      <nav aria-label="Breadcrumb"><a href="../../">~yung</a><span>/</span><span>coursework</span><span>/</span><span class="report-path">mlp</span></nav>
     </header>
+    <article class="mlp-article" lang="zh-CN" aria-labelledby="article-title">
+      <header class="article-heading">
+        <h1 id="article-title">多层感知机：从线性分类到非线性决策</h1>
+        <p>MLP（Multilayer Perceptron）的核心是一个简单的操作：对输入进行加权求和，再施加非线性变换。通过组合这些操作，网络可以学习复杂的决策边界。</p>
+        <nav class="article-nav" aria-label="文章目录">
+          <a href="#perceptron">神经元</a><a href="#nonlinearity">激活函数</a><a href="#xor">XOR</a><a href="#learning">反向传播</a><a href="#playground">↓ Playground</a>
+        </nav>
+      </header>
+
+      <section class="chapter" id="perceptron">
+        <h2>1. 一个神经元能做什么？</h2>
+        <p>设输入为二维向量 x，神经元先计算内积与偏置，再将结果映射为类别 1 的概率。</p>
+        <div class="equation" aria-label="z 等于 w1 x1 加 w2 x2 加 b；y 帽等于 sigmoid z"><span>z = w₁x₁ + w₂x₂ + b</span><span>ŷ = σ(z) = 1 / (1 + e<sup>−z</sup>)</span></div>
+        <p>当 ŷ ≥ 0.5 时预测为 1，因此非零权重下的分类边界恰好是 z = 0。权重向量决定直线的法向，偏置改变其位置。无论怎样调整这三个参数，一条直线都不能完全分开 XOR 的四个点。四个样本的分类准确率最多为 75%。</p>
+        <figure class="lesson-figure" id="lesson-linear">
+          <figcaption>FIG 01 · Linear decision boundary</figcaption>
+          <div class="lesson-split">
+            <canvas id="linear-plot" class="lesson-plot square-plot" role="img" tabindex="0" aria-label="线性神经元决策边界；点击或用方向键移动探针"></canvas>
+            <div class="lesson-controls">
+              <label for="linear-w1"><span>w₁</span><output id="linear-w1-out">1.00</output></label>
+              <input id="linear-w1" type="range" min="-4" max="4" step=".1" value="1">
+              <label for="linear-w2"><span>w₂</span><output id="linear-w2-out">1.00</output></label>
+              <input id="linear-w2" type="range" min="-4" max="4" step=".1" value="1">
+              <label for="linear-b"><span>b</span><output id="linear-b-out">0.00</output></label>
+              <input id="linear-b" type="range" min="-3" max="3" step=".1" value="0">
+              <div class="lesson-readouts">
+                <div><span>z</span><output id="linear-z">—</output></div>
+                <div><span>P(y=1)</span><output id="linear-p">—</output></div>
+                <div><span>XOR accuracy</span><output id="linear-accuracy">—</output></div>
+                <div><span>probe (x₁,x₂)</span><output id="linear-point">—</output></div>
+              </div>
+              <button class="button" type="button" id="linear-reset">reset</button>
+              <div class="lesson-legend"><span class="class-zero">● class 0</span><span class="class-one">● class 1</span></div>
+            </div>
+          </div>
+        </figure>
+      </section>
+
+      <section class="chapter" id="nonlinearity">
+        <h2>2. 为什么需要非线性？</h2>
+        <p>如果每一层都只有线性运算，那么无论叠加多少层，最终仍然等价于一次仿射变换。真正改变表达能力的是激活函数 φ。ReLU 截断负值，Tanh 将数值压缩至 (−1,1)，Sigmoid 将数值映射至 (0,1)。</p>
+        <div class="equation" aria-label="a 等于激活函数作用于 W a 加 b"><span>a<sup>(l)</sup> = φ(W<sup>(l)</sup>a<sup>(l−1)</sup> + b<sup>(l)</sup>)</span></div>
+        <p>下面同时观察函数和导数。导数是反向传播时局部梯度的乘数：Sigmoid 与 Tanh 在饱和区的导数趋近于零；ReLU 的负半轴导数为零，在 z = 0 处不可导（实现中取 0）。</p>
+        <figure class="lesson-figure" id="lesson-activation">
+          <figcaption>FIG 02 · Activation &amp; derivative</figcaption>
+          <div class="lesson-split">
+            <canvas id="activation-plot" class="lesson-plot wide-plot" role="img" aria-label="选定激活函数及其导数的曲线"></canvas>
+            <div class="lesson-controls">
+              <label for="lesson-phi"><span>φ</span></label>
+              <select id="lesson-phi"><option value="tanh">Tanh</option><option value="relu">ReLU</option><option value="sigmoid">Sigmoid</option><option value="linear">Linear</option></select>
+              <label for="activation-z"><span>z</span><output id="activation-z-out">0.50</output></label>
+              <input type="range" id="activation-z" min="-4" max="4" step=".05" value=".5">
+              <div class="lesson-readouts">
+                <div><span>φ(z)</span><output id="activation-value">—</output></div>
+                <div><span>φ′(z)</span><output id="activation-slope">—</output></div>
+              </div>
+              <div class="lesson-legend"><span class="class-one">━ φ(z)</span><span class="derivative-color">┄ φ′(z)</span></div>
+            </div>
+          </div>
+        </figure>
+      </section>
+
+      <section class="chapter" id="xor">
+        <h2>3. 多层如何解决 XOR？</h2>
+        <p>以布尔输入 x₁、x₂ ∈ {0,1} 为例，构造两个 ReLU 神经元：h₁ = ReLU(x₁+x₂)，h₂ = ReLU(x₁+x₂−1)。输出 h₁−2h₂ 恰好等于异或结果。隐藏层不是简单的额外参数，而是学习了新的表示。</p>
+        <figure class="lesson-figure" id="lesson-xor">
+          <figcaption>FIG 03 · Two hidden units</figcaption>
+          <div class="lesson-split">
+            <canvas id="xor-plot" class="lesson-plot wide-plot" role="img" aria-label="两个 ReLU 神经元实现异或函数的实时网络图"></canvas>
+            <div class="lesson-controls">
+              <label class="lesson-check"><input type="checkbox" id="xor-x1" checked> x₁ = <output id="xor-x1-out">1</output></label>
+              <label class="lesson-check"><input type="checkbox" id="xor-x2"> x₂ = <output id="xor-x2-out">0</output></label>
+              <div class="lesson-readouts">
+                <div><span>h₁</span><output id="xor-h1">—</output></div>
+                <div><span>h₂</span><output id="xor-h2">—</output></div>
+                <div><span>h₁ − 2h₂</span><output id="xor-result">—</output></div>
+              </div>
+              <div class="xor-table-wrap">
+                <table class="xor-table"><thead><tr><th>x₁</th><th>x₂</th><th>XOR</th></tr></thead><tbody>
+                  <tr data-xor="00"><td>0</td><td>0</td><td>0</td></tr><tr data-xor="01"><td>0</td><td>1</td><td>1</td></tr><tr data-xor="10"><td>1</td><td>0</td><td>1</td></tr><tr data-xor="11"><td>1</td><td>1</td><td>0</td></tr>
+                </tbody></table>
+              </div>
+            </div>
+          </div>
+        </figure>
+        <p>这里手动构造的线性输出用于演示 XOR 的表示能力；实际分类 Playground 中，输出层采用 Sigmoid，权重通过训练获得，而非手工指定。</p>
+      </section>
+
+      <section class="chapter" id="learning">
+        <h2>4. 权重如何被学习？</h2>
+        <p>二分类用二元交叉熵（Binary Cross-Entropy）衡量预测与真实标签的差距。模型的目标是使训练样本的平均损失降低。</p>
+        <div class="equation"><span>ℓ(ŷ,y) = −[y ln ŷ + (1−y) ln(1−ŷ)]</span><span>∂ℓ/∂ŷ = (ŷ − y) / [ŷ(1−ŷ)]</span><span>∂ŷ/∂z = ŷ(1−ŷ) &nbsp; ⇒ &nbsp; ∂ℓ/∂z = ŷ − y</span></div>
+        <p>反向传播用链式法则将输出误差逐层传回。令 δ<sup>(l)</sup> = ∂ℓ/∂z<sup>(l)</sup>，则隐藏层误差与参数梯度为：</p>
+        <div class="equation"><span>δ<sup>(l)</sup> = (W<sup>(l+1)</sup>)<sup>T</sup>δ<sup>(l+1)</sup> ⊙ φ′(z<sup>(l)</sup>)</span><span>∂ℓ/∂W<sup>(l)</sup> = δ<sup>(l)</sup>(a<sup>(l−1)</sup>)<sup>T</sup>, &nbsp; ∂ℓ/∂b<sup>(l)</sup> = δ<sup>(l)</sup></span></div>
+        <p>梯度下降沿负梯度方向更新参数：w ← w − η ∂ℓ/∂w，其中 η 是学习率。对于 mini-batch，则先在该批样本上求平均梯度，再统一更新权重。</p>
+        <p>下方固定 x = 1、b = 0，只训练单个权重 w。点击 STEP，查看一次真实的梯度下降更新。</p>
+        <figure class="lesson-figure" id="lesson-gradient">
+          <figcaption>FIG 04 · Gradient descent on BCE</figcaption>
+          <div class="lesson-split">
+            <canvas id="gradient-plot" class="lesson-plot wide-plot" role="img" aria-label="二元交叉熵关于权重的曲线与当前梯度方向"></canvas>
+            <div class="lesson-controls">
+              <label for="gradient-target"><span>target y</span></label>
+              <select id="gradient-target"><option value="1">1</option><option value="0">0</option></select>
+              <label for="gradient-lr"><span>η</span><output id="gradient-lr-out">0.50</output></label>
+              <input type="range" id="gradient-lr" min=".05" max="2" step=".05" value=".5">
+              <div class="lesson-readouts">
+                <div><span>w</span><output id="gradient-w">—</output></div>
+                <div><span>loss</span><output id="gradient-loss">—</output></div>
+                <div><span>∂ℓ/∂w</span><output id="gradient-value">—</output></div>
+                <div><span>steps</span><output id="gradient-count">0</output></div>
+              </div>
+              <div class="lesson-actions"><button class="button lesson-step" type="button" id="gradient-step">step</button><button class="button" type="button" id="gradient-reset">reset</button></div>
+              <div class="lesson-legend"><span class="current-color">● current</span><span class="class-one">● next</span><span class="derivative-color">┄ tangent</span></div>
+            </div>
+          </div>
+        </figure>
+      </section>
+
+      <section class="chapter last-chapter" id="experiments">
+        <h2>5. 从原理到实验</h2>
+        <p>在下方完整的 Playground 中，模型会对随机采样的数据进行 mini-batch SGD，并分别计算训练集与测试集的损失。可尝试：</p>
+        <ul class="experiment-list">
+          <li>XOR：比较零隐藏层、线性激活与 Tanh / ReLU 隐藏层；数据集颜色标签可互换，不影响线性不可分的性质。</li>
+          <li>Circle / Spiral：改变隐藏层宽度和深度，观察决策边界如何变化。</li>
+          <li>改变噪声、训练集比例和 L2 正则系数；比较 train loss 与 test loss，而不是只看训练准确率。</li>
+        </ul>
+      </section>
+    </article>
+
+    <section id="playground" class="lab-workbench" lang="en" tabindex="-1" aria-label="MLP training playground">
+      <header class="playground-heading"><h2>MLP Playground</h2><a href="#article-title">↑ Article</a></header>
     <section class="runbar panel" aria-label="Training controls and metrics">
       <div class="transport">
         <button id="run" class="button primary" type="button">run</button>
@@ -144,7 +276,9 @@
       </div>
     </div>
     <footer class="keybar" aria-label="Keyboard shortcuts"><span><kbd>SPC</kbd> run/pause</span><span><kbd>s</kbd> step</span><span><kbd>r</kbd> reset</span><span><kbd>+/-</kbd> layers</span><span><kbd>Esc</kbd> pause</span><span><kbd>Tab</kbd> focus</span><span><kbd>↑↓←→</kbd> inspect / probe</span></footer>
+    </section>
   </main>
+  <script type="module" src="mlp/lesson/view.js"></script>
   <script type="module" src="mlp/view.js"></script>
 </body>
 </html>
