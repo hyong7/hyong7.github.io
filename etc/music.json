@@ -3,7 +3,7 @@
     {
       "artist": "Aphex Twin",
       "album": "Selected Ambient Works 85-92",
-      "cover": "assets/music/covers/saw.jpg",
+      "cover": "assets/music/covers/saw.webp",
       "tracks": [
         {
           "id": "xtal",
@@ -22,7 +22,7 @@
     {
       "artist": "罗大佑",
       "album": "原乡",
-      "cover": "assets/music/covers/yuanxiang.jpg",
+      "cover": "assets/music/covers/yuanxiang.webp",
       "tracks": [
         {
           "id": "changzheng",
@@ -33,7 +33,7 @@
     {
       "artist": "罗大佑",
       "album": "再会吧！素兰",
-      "cover": "assets/music/covers/sulan.jpg",
+      "cover": "assets/music/covers/sulan.webp",
       "tracks": [
         {
           "id": "love-1937",
@@ -44,7 +44,7 @@
     {
       "artist": "My Little Airport",
       "album": "Sabina之淚",
-      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/f9/7f/72/f97f721b-2de9-07fc-d735-ecf48b9100e5/5059741526848_cover.jpg/800x800bb.jpg",
+      "cover": "assets/music/covers/sabina.webp",
       "tracks": [
         {
           "id": "shi-ge-wu-jie",
@@ -59,7 +59,7 @@
     {
       "artist": "MONOGATARI Series",
       "album": "Nisemonogatari Gekihanongakushu (Original Soundtrack)",
-      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/bb/6d/68/bb6d6815-44bb-6e3b-4c19-20df3de03c69/886447381878.jpg/800x800bb.jpg",
+      "cover": "assets/music/covers/nisemonogatari.webp",
       "tracks": [
         {
           "id": "platinum-disco",
@@ -70,7 +70,7 @@
     {
       "artist": "李志",
       "album": "F",
-      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/42/e4/ba/42e4baea-a788-4ec9-3d03-f1dfa2674b96/9787883255154.jpg/800x800bb.jpg",
+      "cover": "assets/music/covers/lizhi-f.webp",
       "tracks": [
         {
           "id": "hangzhou",

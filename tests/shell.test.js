@@ -197,7 +197,7 @@ test('reader bottom button scrolls the document; g/G are no longer intercepted',
 test('music contains the nine requested tracks and has no bundled audio',async()=>{
   const c=await context(),tracks=flattenMusic(config.music);
   assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','长征','恋曲1939','詩歌舞街','Sabina之淚','Platinum Disco','杭州']);
-  assert.ok(!tracks.some(track=>track.id==='gesheng-yu-weixiao'))
+  assert.ok(!tracks.some(track=>track.id==='gesheng-yu-weixiao'));
   assert.equal(new Set(tracks.map(track=>track.id)).size,tracks.length);
   const mla=tracks.filter(track=>track.artist==='My Little Airport');
   assert.equal(mla.length,2);
@@ -205,7 +205,17 @@ test('music contains the nine requested tracks and has no bundled audio',async()
   assert.equal(mla[0].cover,mla[1].cover);
   assert.equal(tracks.find(track=>track.id==='platinum-disco').album,'Nisemonogatari Gekihanongakushu (Original Soundtrack)');
   assert.equal(tracks.find(track=>track.id==='hangzhou').album,'F');
-  assert.ok(tracks.slice(-4).every(track=>track.cover?.startsWith('https://is1-ssl.mzstatic.com/')));
+  const covers=[...new Set(tracks.map(track=>track.cover))];
+  assert.equal(covers.length,6);
+  let coverBytes=0;
+  for(const path of covers){
+    assert.match(path,/^assets\/music\/covers\/[a-z-]+\.webp$/);
+    const bytes=await readFile(new URL('../'+path,import.meta.url));
+    assert.equal(bytes.subarray(0,4).toString(),'RIFF');
+    assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+    coverBytes+=bytes.length;
+  }
+  assert.ok(coverBytes<300*1024,'album artwork should fit within its transfer budget');
   assert(tracks.every(x=>!x.src));
   assert.equal((await dispatch(['music'],c)).code,0);
   assert.deepEqual(c.calls,['music']);

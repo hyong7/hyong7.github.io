@@ -21,6 +21,7 @@ export function showMusic({term,config,files,signal}){
     const stage=el('div','music-stage'),player=el('section','music-player');
     const artwork=el('div','music-artwork');
     const cover=el('img','music-cover');cover.hidden=true;cover.alt='';
+    cover.decoding='async';cover.fetchPriority='high';
     const noCover=el('pre','music-no-cover','    ╭─────╮\n  ╭─┤     ├─╮\n  │ │  ●  │ │\n  ╰─┤     ├─╯\n    ╰─────╯');
     artwork.append(cover,noCover);
     cover.addEventListener('load',()=>{cover.hidden=false;noCover.hidden=true;});
@@ -50,6 +51,16 @@ export function showMusic({term,config,files,signal}){
     screen.append(header,stage,footer);
 
     let current=-1,objectUrl='',attachedIndex=-1,playingError=false,finished=false,release;
+    const preloadedCovers=new Map();
+    function preloadCovers(){
+      // Warm the browser cache once per distinct album, not once per track.
+      // Start the visible image first; other artwork is low priority.
+      for(const src of new Set(tracks.map(coverSource).filter(Boolean))){
+        if(src===cover.getAttribute('src')||preloadedCovers.has(src))continue;
+        const image=new Image();image.decoding='async';image.fetchPriority='low';
+        preloadedCovers.set(src,image);image.src=src;
+      }
+    }
     function focus(){screen.focus({preventScroll:true});}
     function control(text,label,action){
       const button=el('button','music-key',text);button.type='button';button.setAttribute('aria-label',label);
@@ -111,7 +122,7 @@ export function showMusic({term,config,files,signal}){
     function finish(){
       if(finished)return;finished=true;
       document.removeEventListener('keydown',onKey,true);signal?.removeEventListener('abort',finish);
-      unload();release();resolve();
+      unload();preloadedCovers.clear();release();resolve();
     }
     function onKey(event){
       if(event.defaultPrevented||event.metaKey||event.altKey||event.isComposing||!term.frame.contains(document.activeElement))return;
@@ -128,7 +139,7 @@ export function showMusic({term,config,files,signal}){
       else if(action==='next')nextTrack(true);
       else if(action==='file')chooseFile();
     }
-    release=term.takeOver(screen);nextTrack(true,true);
+    release=term.takeOver(screen);nextTrack(true,true);preloadCovers();
     document.addEventListener('keydown',onKey,true);signal?.addEventListener('abort',finish,{once:true});
   });
 }
