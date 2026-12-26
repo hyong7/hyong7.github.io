@@ -38,11 +38,11 @@
             <canvas id="linear-plot" class="lesson-plot square-plot" role="img" tabindex="0" aria-label="线性神经元决策边界；点击或用方向键移动探针"></canvas>
             <div class="lesson-controls">
               <label for="linear-w1"><span>\(w_1\)</span><output id="linear-w1-out">1.00</output></label>
-              <input id="linear-w1" type="range" min="-4" max="4" step=".1" value="1">
+              <input id="linear-w1" aria-label="Weight w1" type="range" min="-4" max="4" step=".1" value="1">
               <label for="linear-w2"><span>\(w_2\)</span><output id="linear-w2-out">1.00</output></label>
-              <input id="linear-w2" type="range" min="-4" max="4" step=".1" value="1">
+              <input id="linear-w2" aria-label="Weight w2" type="range" min="-4" max="4" step=".1" value="1">
               <label for="linear-b"><span>\(b\)</span><output id="linear-b-out">0.00</output></label>
-              <input id="linear-b" type="range" min="-3" max="3" step=".1" value="0">
+              <input id="linear-b" aria-label="Bias b" type="range" min="-3" max="3" step=".1" value="0">
               <div class="lesson-readouts">
                 <div><span>\(z\)</span><output id="linear-z">—</output></div>
                 <div><span>\(P(y=1)\)</span><output id="linear-p">—</output></div>
@@ -70,9 +70,9 @@
             <canvas id="activation-plot" class="lesson-plot wide-plot" role="img" aria-label="选定激活函数及其导数的曲线"></canvas>
             <div class="lesson-controls">
               <label for="lesson-phi"><span>\(\phi\)</span></label>
-              <select id="lesson-phi"><option value="tanh">Tanh</option><option value="relu">ReLU</option><option value="sigmoid">Sigmoid</option><option value="linear">Linear</option></select>
+              <select id="lesson-phi" aria-label="Activation function phi"><option value="tanh">Tanh</option><option value="relu">ReLU</option><option value="sigmoid">Sigmoid</option><option value="linear">Linear</option></select>
               <label for="activation-z"><span>\(z\)</span><output id="activation-z-out">0.50</output></label>
-              <input type="range" id="activation-z" min="-4" max="4" step=".05" value=".5">
+              <input type="range" id="activation-z" aria-label="Preactivation z" min="-4" max="4" step=".05" value=".5">
               <div class="lesson-readouts">
                 <div><span>\(\phi(z)\)</span><output id="activation-value">—</output></div>
                 <div><span>\(\phi'(z)\)</span><output id="activation-slope">—</output></div>
@@ -98,8 +98,8 @@
           <div class="lesson-split">
             <canvas id="xor-plot" class="lesson-plot wide-plot" role="img" aria-label="两个 ReLU 神经元实现异或函数的实时网络图"></canvas>
             <div class="lesson-controls">
-              <label class="lesson-check"><input type="checkbox" id="xor-x1" checked> \(x_1=\) <output id="xor-x1-out">1</output></label>
-              <label class="lesson-check"><input type="checkbox" id="xor-x2"> \(x_2=\) <output id="xor-x2-out">0</output></label>
+              <label class="lesson-check"><input type="checkbox" id="xor-x1" aria-label="XOR input x1" checked> \(x_1=\) <output id="xor-x1-out">1</output></label>
+              <label class="lesson-check"><input type="checkbox" id="xor-x2" aria-label="XOR input x2"> \(x_2=\) <output id="xor-x2-out">0</output></label>
               <div class="lesson-readouts">
                 <div><span>\(h_1\)</span><output id="xor-h1">—</output></div>
                 <div><span>\(h_2\)</span><output id="xor-h2">—</output></div>
@@ -143,9 +143,9 @@
             <canvas id="gradient-plot" class="lesson-plot wide-plot" role="img" aria-label="二元交叉熵关于权重的曲线与当前梯度方向"></canvas>
             <div class="lesson-controls">
               <label for="gradient-target"><span>target \(y\)</span></label>
-              <select id="gradient-target"><option value="1">1</option><option value="0">0</option></select>
+              <select id="gradient-target" aria-label="Target y"><option value="1">1</option><option value="0">0</option></select>
               <label for="gradient-lr"><span>\(\eta\)</span><output id="gradient-lr-out">0.50</output></label>
-              <input type="range" id="gradient-lr" min=".05" max="2" step=".05" value=".5">
+              <input type="range" id="gradient-lr" aria-label="Learning rate eta" min=".05" max="2" step=".05" value=".5">
               <div class="lesson-readouts">
                 <div><span>\(w\)</span><output id="gradient-w">—</output></div>
                 <div><span>loss</span><output id="gradient-loss">—</output></div>
@@ -237,7 +237,7 @@
               </div>
             </div>
             <label for="regularization">\(L_2\)</label>
-            <select id="regularization">
+            <select id="regularization" aria-label="L2 regularization">
               <option value="0">off</option><option value=".001">0.001</option>
               <option value=".01">0.01</option><option value=".03">0.03</option>
             </select>
@@ -288,8 +288,8 @@
               <span><i class="dot negative"></i>class 0</span><span><i class="dot positive"></i>class 1</span><span>● train ○ test</span>
             </div>
             <div class="probe">
-              <label>\(x_1\)<input id="probe-x" type="number" min="-1" max="1" step=".05" value=".35"></label>
-              <label>\(x_2\)<input id="probe-y" type="number" min="-1" max="1" step=".05" value="-.40"></label>
+              <label>\(x_1\)<input id="probe-x" aria-label="Probe x1" type="number" min="-1" max="1" step=".05" value=".35"></label>
+              <label>\(x_2\)<input id="probe-y" aria-label="Probe x2" type="number" min="-1" max="1" step=".05" value="-.40"></label>
               <div class="probe-result"><span>\(P(y=1)\)</span><output id="prediction">—</output></div>
             </div>
           </section>

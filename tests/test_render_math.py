@@ -70,6 +70,10 @@ class MathRenderingTests(unittest.TestCase):
         ids = lambda s: re.findall(r'\bid="([^"]+)"', s)
         self.assertEqual(ids(source), ids(result))
         self.assertEqual(source.count("<canvas"), result.count("<canvas"))
+        for control in ("linear-w1", "linear-w2", "linear-b", "lesson-phi",
+                        "activation-z", "xor-x1", "xor-x2", "gradient-target",
+                        "gradient-lr", "regularization", "probe-x", "probe-y"):
+            self.assertRegex(result, rf'id="{control}" aria-label="[^"]+"')
         self.assertGreaterEqual(result.count('<math display="block"'), 15)
         self.assertGreaterEqual(result.count('<math display="inline"'), 30)
         self.assertIn('<mfrac>', result)
