@@ -7,7 +7,7 @@ import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
 import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
-import {readerAction,readerHints,goToBottom,readerPageUrl} from '../wm/reader.js';
+import {readerAction,readerHints,canJumpToBottom,goToBottom,readerPageUrl} from '../wm/reader.js';
 import {createPrefix,shouldExitOnEscape} from '../wm/tmux.js';
 import {createRadioQueue,createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
 
@@ -320,4 +320,14 @@ test('reader version-stamps same-origin HTML, preserving external and local link
   assert.equal(readerPageUrl('https://example.org/report.html',base,revision),'https://example.org/report.html');
   assert.equal(readerPageUrl('https://hyong7.github.io/',base,revision),'https://hyong7.github.io/');
   assert.equal(readerPageUrl(target,base,null),target);
+});
+
+
+test('reader jump is visible only when the document has more content below',()=>{
+  assert.equal(canJumpToBottom(null),false);
+  assert.equal(canJumpToBottom({scrollHeight:300,clientHeight:300,scrollTop:0}),false);
+  assert.equal(canJumpToBottom({scrollHeight:900,clientHeight:300,scrollTop:0}),true);
+  assert.equal(canJumpToBottom({scrollHeight:900,clientHeight:300,scrollTop:598}),false);
+  assert.equal(canJumpToBottom({scrollHeight:900,clientHeight:300,scrollTop:600}),false);
+  assert.equal(canJumpToBottom({scrollHeight:900,clientHeight:300,scrollTop:350}),true);
 });

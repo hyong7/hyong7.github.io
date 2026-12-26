@@ -1,4 +1,5 @@
 import {el,validUrl} from './dom.js';
+import {createStatusBar} from './statusbar.js';
 import {isOpenAccess,courseStatus} from '../shell/coursework.js';
 
 // Normalize text keys and physical key codes (including IME key events).
@@ -27,8 +28,7 @@ export function browseCoursework({term,courses,path,open,initialCourse,signal}) 
     const header=el('div','coursework-tui-header',path);
     const list=el('div','coursework-tui-list');
     list.setAttribute('role','listbox');list.setAttribute('aria-label','Coursework');list.tabIndex=0;
-    const footer=el('div','coursework-tui-footer');
-    for(const hint of ['h/← back','j/↓ down','k/↑ up','l/→/Enter open','Esc/q quit'])footer.append(el('span','coursework-tui-hint',hint));
+    const footer=createStatusBar(['h/← back','j/↓ down','k/↑ up','l/→/Enter open','Esc/q quit']);
     screen.append(header,list,footer);
     let course=initialCourse&&isOpenAccess(initialCourse)?initialCourse:null;
     let courseIndex=course?courses.indexOf(course):0,index=0,release,rows=[],finished=false;

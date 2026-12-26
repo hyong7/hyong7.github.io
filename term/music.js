@@ -1,4 +1,5 @@
 import {el} from './dom.js';
+import {createStatusBar} from './statusbar.js';
 import {createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
 
 function configuredSource(track){
@@ -45,8 +46,7 @@ export function showMusic({term,config,files,signal}){
     const audio=el('audio');audio.preload='metadata';audio.hidden=true;
     details.append(status,title,artist,album,timeline,controls,audio);
     player.append(artwork,details);stage.append(player);
-    const footer=el('div','coursework-tui-footer');
-    for(const hint of ['Space play/pause','n discover','h/← l/→ seek','j/↓ k/↑ volume','f load','Esc/q quit'])footer.append(el('span','coursework-tui-hint',hint));
+    const footer=createStatusBar(['Space play/pause','n discover','h/← l/→ seek','j/↓ k/↑ volume','f load','Esc/q quit']);
     screen.append(header,stage,footer);
 
     let current=-1,objectUrl='',attachedIndex=-1,playingError=false,finished=false,release;
