@@ -1,5 +1,5 @@
 import {el} from './dom.js';
-import {attachScrollbar} from './scrollbar.js?v=tmux-1';
+import {attachScrollbar} from './scrollbar.js';
 
 export function createTerminal(shell,suffix='') {
   const template=document.createElement('template');

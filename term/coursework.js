@@ -1,5 +1,5 @@
 import {el,validUrl} from './dom.js';
-import {isOpenAccess,courseStatus} from '../shell/coursework.js?v=courses-1';
+import {isOpenAccess,courseStatus} from '../shell/coursework.js';
 
 // Normalize text keys and physical key codes (including IME key events).
 export function normalizePickerKey(key,code) {

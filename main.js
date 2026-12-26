@@ -1,13 +1,17 @@
-import {readText,loadConfig,applyTheme} from './shell/config.js?v=radio-1';
-import {createTerminal} from './term/view.js?v=core-2';
-import {createWorkspace} from './wm/manager.js?v=core-2';
-import {startShell} from './shell/main.js?v=core-2';
 import {renderStartupError} from './term/startup.js';
 
 async function main() {
   const root=document.querySelector('#app');
   let term,wm;
   try{
+    // Load the application graph inside the recovery boundary: failed module
+    // downloads or incompatible cached modules should not leave a blank page.
+    const [{readText,loadConfig,applyTheme},{createTerminal},{createWorkspace},{startShell}]=await Promise.all([
+      import('./shell/config.js'),
+      import('./term/view.js'),
+      import('./wm/manager.js'),
+      import('./shell/main.js')
+    ]);
     const config=await loadConfig(readText);
     const {shell,theme}=config;
     document.title=shell.title;

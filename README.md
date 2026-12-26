@@ -33,3 +33,5 @@ or configure an authorized `src` under `assets/music/`. No audio is bundled.
 On narrow screens the split uses a vertical layout; the reader retains its keyboard controls for same-origin pages and offers an explicit open-in-tab fallback for external pages. Tux animation is mounted per terminal, suspended offscreen or under reduced-motion preferences, and disposed with its scrollback.
 
 Run `npm test` to exercise the shell, radio policy, renderer lifecycle and MLP without a browser. The Pages workflow regenerates the content index and runs these tests before deployment; pull requests run tests without publishing.
+
+The deployment stamps all local ES-module and stylesheet entry URLs with the same Git commit hash in the generated Pages artifact. Source files retain plain relative imports, and the published module graph no longer depends on manually maintained cache-busting versions. The GitHub Pages source must be set to GitHub Actions so publishing cannot bypass the test job.

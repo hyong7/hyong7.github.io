@@ -1,5 +1,5 @@
 import {el,cmd,validUrl} from './dom.js';
-import {isOpenAccess} from '../shell/coursework.js?v=courses-1';
+import {isOpenAccess} from '../shell/coursework.js';
 import {mountTux} from './tux.js';
 
 const icons=new URL('../assets/icons/',import.meta.url);

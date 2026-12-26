@@ -1,5 +1,5 @@
 import {el} from './dom.js';
-import {createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js?v=core-2';
+import {createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
 
 function configuredSource(track){
   const src=track.src;

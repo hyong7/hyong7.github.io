@@ -21,7 +21,9 @@ jobs:
       - name: Generate content index
         run: python3 scripts/build-content-index.py
       - name: Run unit and regression tests
-        run: npm test
+        run: |
+          npm test
+          python3 -m unittest discover -s tests -p 'test_*.py'
 
   deploy:
     needs: test
@@ -46,6 +48,7 @@ jobs:
           cp index.html main.js .nojekyll _site/
           cp -r assets bin content etc shell styles term wm _site/
           python3 scripts/build-content-index.py _site/content
+          python3 scripts/stamp-release.py _site "$GITHUB_SHA"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

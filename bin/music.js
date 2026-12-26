@@ -1,5 +1,5 @@
 import {noOperands} from '../shell/args.js';
-import {flattenMusic} from '../shell/music.js?v=radio-1';
+import {flattenMusic} from '../shell/music.js';
 
 export default {name:'music',usage:'music',summary:'Open the random music radio.',async run(ctx,argv){
   noOperands(argv);

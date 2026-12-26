@@ -1,6 +1,6 @@
 import {el} from '../term/dom.js';
-import {mountReader} from './reader.js?v=core-2';
-import {createPrefix,shouldExitOnEscape} from './tmux.js?v=tmux-esc-1';
+import {mountReader} from './reader.js';
+import {createPrefix,shouldExitOnEscape} from './tmux.js';
 
 export function createWorkspace(root,term) {
   const {frame:terminalFrame,focus,showPrompt,syncScroll}=term;

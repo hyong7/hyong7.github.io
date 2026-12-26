@@ -1,5 +1,5 @@
 import {options,UsageError,result} from '../shell/args.js';
-import {findCourse,isOpenAccess,courseStatus} from '../shell/coursework.js?v=courses-1';
+import {findCourse,isOpenAccess,courseStatus} from '../shell/coursework.js';
 
 export default {name:'coursework',usage:'coursework [COURSE]',summary:'Browse courses and assignments.',async run(ctx,argv){
   const {operands}=options(argv);
