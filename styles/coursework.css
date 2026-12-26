@@ -24,3 +24,11 @@ code{font:inherit;color:var(--green);overflow-wrap:anywhere}
 .terminal-example span{color:var(--green)}
 .links{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:18px}
 @media(max-width:650px){.report{padding:22px 16px 36px}.report-header{margin-bottom:28px}.lead{margin-bottom:22px}}
+
+/* Native MathML, rendered at build time from LaTeX. Keep the terminal
+   typography for prose and controls, and use the browser's math font only
+   for formulas. Long equations scroll locally in narrow reader panes. */
+math{font-family:math;font-size:1.05em;color:inherit}
+.math-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:3px 0}
+.math-display math[display="block"]{font-size:1.15em;width:max-content;min-width:100%;margin:0}
+.equation{margin:14px 0;padding:10px 13px;min-width:0;max-width:100%;background:var(--panel);border-left:2px solid var(--green);color:var(--fg)}

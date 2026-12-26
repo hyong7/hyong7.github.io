@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Ensure Pandoc is available
+        run: command -v pandoc || (sudo apt-get update && sudo apt-get install -y pandoc)
       - name: Generate content index
         run: python3 scripts/build-content-index.py
       - name: Run unit and regression tests
@@ -42,12 +44,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Ensure Pandoc is available
+        run: command -v pandoc || (sudo apt-get update && sudo apt-get install -y pandoc)
       - name: Prepare static site
         run: |
           mkdir -p _site
           cp index.html main.js .nojekyll _site/
           cp -r assets bin content etc shell styles term wm _site/
           python3 scripts/build-content-index.py _site/content
+          python3 scripts/render-math.py _site/content
           python3 scripts/stamp-release.py _site "$GITHUB_SHA"
       - uses: actions/upload-pages-artifact@v3
         with:

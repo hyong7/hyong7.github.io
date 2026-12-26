@@ -7,7 +7,18 @@ A standalone static homepage, with a profile, coursework index, and a small brow
 Documents live in `content/` and are mapped into `/home/yung` in the shell.
 Edit `content/profile.md` for the profile, or replace `Not published yet.` with the external URL in the appropriate `content/coursework/<course-id>/assignment-*.md` file. Set the course status to `open-access` in `etc/coursework.json` to enable its assignment list. Existing published HTML URLs are unchanged. GitHub Pages generates the document index automatically on deployment.
 
-To preview locally, run `python scripts/build-content-index.py` after adding or removing documents, then serve the repository with `python -m http.server` and open http://localhost:8000/.
+To preview the published site locally, install [Pandoc](https://pandoc.org/) (on Arch Linux: `sudo pacman -S pandoc`), then prepare a copy of the static artifact so source documents remain untouched:
+
+```sh
+mkdir -p _site
+cp index.html main.js .nojekyll _site/
+cp -r assets bin content etc shell styles term wm _site/
+python3 scripts/build-content-index.py _site/content
+python3 scripts/render-math.py _site/content
+python3 -m http.server --directory _site 8000
+```
+
+In coursework HTML, write LaTeX inline with `\(...\)` and display equations with `\[...\]` inside a block such as `<div class="equation">`. The Pages build compiles these to native MathML, preserving the source TeX in semantic annotations. Use ordinary HTML entity escapes for any literal ampersands or angle brackets within expressions. Formulas remain selectable and accessible, and no MathJax/KaTeX runtime, CDN, or network font is required. Code examples (`pre`/`code`) are intentionally not transformed. Run the same preparation commands again after editing source files.
 
 Each command is an independent ES module under `bin/`. The read-only virtual
 filesystem starts at `/` (configured in `etc/shell.json`), maps executable
