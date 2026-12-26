@@ -6,8 +6,6 @@ Artwork is displayed only to identify the corresponding recordings. All rights r
 - `yuanxiang.jpg`: [原鄉](https://baike.baidu.hk/item/%E9%9D%92%E6%98%A5%E8%88%9E%E6%9B%B22000/20622856).
 - `sulan.jpg`: 再會吧！素蘭, 800×800 catalog artwork from Apple Music's artwork CDN.
 
-The requested national-day military-band recording is not assigned an unverified cover.
-
 The following album art is referenced by its catalog image URL (800×800) rather than bundled:
 
 - `Sabina之淚` — My Little Airport, Apple Music catalog album 1583189438.

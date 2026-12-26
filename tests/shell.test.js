@@ -194,10 +194,10 @@ test('reader bottom button scrolls the document; g/G are no longer intercepted',
   assert.equal(goToBottom(null),false);
 });
 
-test('music contains the ten requested tracks and has no bundled audio',async()=>{
+test('music contains the nine requested tracks and has no bundled audio',async()=>{
   const c=await context(),tracks=flattenMusic(config.music);
-  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','长征','恋曲1939','歌声与微笑','詩歌舞街','Sabina之淚','Platinum Disco','杭州']);
-  assert.equal(tracks.find(track=>track.id==='gesheng-yu-weixiao').artist,'08 国庆军乐版');
+  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','长征','恋曲1939','詩歌舞街','Sabina之淚','Platinum Disco','杭州']);
+  assert.ok(!tracks.some(track=>track.id==='gesheng-yu-weixiao'))
   assert.equal(new Set(tracks.map(track=>track.id)).size,tracks.length);
   const mla=tracks.filter(track=>track.artist==='My Little Airport');
   assert.equal(mla.length,2);
