@@ -7,7 +7,7 @@ import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
 import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
-import {readerAction,readerHints,goToBottom} from '../wm/reader.js';
+import {readerAction,readerHints,goToBottom,readerPageUrl} from '../wm/reader.js';
 import {createPrefix,shouldExitOnEscape} from '../wm/tmux.js';
 import {createRadioQueue,createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
 
@@ -311,4 +311,13 @@ test('manual radio discovery can reach unlinked tracks while autoplay stays play
   const automatic=station.next(other,{automatic:true});
   assert(linked.has(tracks[automatic].id));
   assert.notEqual(station.next(automatic,{automatic:true}),automatic);
+});
+
+test('reader version-stamps same-origin HTML, preserving external and local links',()=>{
+  const base='https://hyong7.github.io/',revision='abcdef123';
+  const target='https://hyong7.github.io/content/coursework/assignment-02.html?probe=1#network';
+  assert.equal(readerPageUrl(target,base,revision),'https://hyong7.github.io/content/coursework/assignment-02.html?probe=1&v=abcdef123#network');
+  assert.equal(readerPageUrl('https://example.org/report.html',base,revision),'https://example.org/report.html');
+  assert.equal(readerPageUrl('https://hyong7.github.io/',base,revision),'https://hyong7.github.io/');
+  assert.equal(readerPageUrl(target,base,null),target);
 });

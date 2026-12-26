@@ -17,14 +17,26 @@ export function goToBottom(root){
   return true;
 }
 
+// Same-origin coursework HTML is part of the published artifact, so its
+// entry point must use the same release cache key as the module graph.
+export function readerPageUrl(target,base,revision){
+  if(!revision)return target;
+  const url=new URL(target,base),origin=new URL(base).origin;
+  if(url.origin!==origin||!url.pathname.endsWith('.html'))return target;
+  url.searchParams.set('v',revision);
+  return url.href;
+}
+
 export function mountReader(pane,target,quit,onPrefix=()=>false){
+  const revision=new URL(import.meta.url).searchParams.get('v');
+  const url=readerPageUrl(target.url,window.location.href,revision);
   const page=el('iframe','split-page');
   page.title=target.name;
   const footer=el('div','coursework-tui-footer reader-footer');
   for(const hint of readerHints)footer.append(el('span','coursework-tui-hint',hint));
   const bottom=el('button','reader-bottom','Go to bottom');
   bottom.type='button';bottom.disabled=true;
-  const external=el('a','reader-link','Open in tab');external.href=target.url;
+  const external=el('a','reader-link','Open in tab');external.href=url;
   external.target='_blank';external.rel='noopener noreferrer';
   const close=el('button','reader-close','Close');close.type='button';
   close.addEventListener('click',quit);
@@ -58,7 +70,7 @@ export function mountReader(pane,target,quit,onPrefix=()=>false){
   }
   page.addEventListener('load',bindDocument);
   pane.addEventListener('keydown',onKey,true);
-  page.src=target.url;
+  page.src=url;
   pane.classList.add('reader-active');
   pane.replaceChildren(page,footer);
   return ()=>{
