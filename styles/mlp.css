@@ -1,4 +1,4 @@
-/* Character workbench — a single terminal screen, no card surfaces. */
+/* TUI chrome, native graphical figures. Shared terminal typography and controls. */
 .mlp-report{
   --ansi-blue:#81a2be;--ansi-green:#b5bd68;--ansi-yellow:#f0c674;--ansi-red:#cc6666;
   --ansi-cyan:#70c0b1;--ansi-line:#777f83;--ansi-dim:#9fa6a5;
@@ -77,18 +77,17 @@
 .layer-control button::before{content:"["}.layer-control button::after{content:"]"}
 .layer-control button:hover:not(:disabled),.layer-control button:focus-visible{color:var(--bg);background:var(--ansi-blue);outline:none}
 .layer-control button:disabled{opacity:.35;cursor:default}
-.mlp-report canvas{display:block;image-rendering:pixelated}
+.mlp-report canvas{display:block;image-rendering:auto}
 .mlp-report canvas:focus-visible{outline:1px dashed var(--ansi-yellow);outline-offset:-1px}
 #network{width:100%;cursor:pointer;touch-action:pan-y}
 .legend{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 9px;font-size:12px;color:var(--ansi-dim)}
 .legend span{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.legend i{display:inline-block;font-style:normal;width:2ch;line-height:1;color:var(--ansi-cyan)}
-.legend i::before{content:"━━"}
-.legend .positive{color:var(--ansi-cyan)}
-.legend .negative{color:var(--ansi-red)}
-.legend .train-line{color:var(--ansi-green)}
-.legend .test-line{color:var(--ansi-blue)}
-.legend i.dot{width:1ch}.legend i.dot::before{content:"●"}
+.legend i{display:inline-block;width:17px;height:2px;background:#70c1b2}
+.legend .positive{background:#70c1b2}
+.legend .negative{background:#ce708f}
+.legend .train-line{background:#86c9bc}
+.legend .test-line{background:#d7a0e4}
+.legend i.dot{width:8px;height:8px;border-radius:50%}
 .neuron-inspector{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;align-items:center;border-top:1px dashed var(--ansi-line);margin-top:6px;padding-top:6px}
 #neuron-map{width:80px;height:75px;border:1px solid var(--ansi-line)}
 .neuron-detail{display:grid;grid-template-columns:minmax(58px,.6fr) minmax(0,1fr);gap:3px 7px;align-items:center}
@@ -97,12 +96,12 @@
 .neuron-readout output{color:var(--ansi-yellow);font-weight:700}
 #neuron-parameters{grid-column:1/-1;overflow-wrap:anywhere}
 .map-options{display:flex;flex-wrap:wrap;gap:5px 8px;font-size:12px;color:var(--ansi-dim);font-weight:400}
-#decision{width:100%;aspect-ratio:1;max-height:400px;cursor:crosshair;touch-action:pan-y}
+#decision{width:100%;aspect-ratio:1;max-height:420px;cursor:crosshair;touch-action:pan-y}
 .probe{border-top:1px dashed var(--ansi-line);margin-top:5px;padding-top:5px;display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:8px;align-items:end}
 .probe label,.probe-result{display:grid;gap:2px}
 .probe-result span{font-size:12px;color:var(--ansi-dim)}
 .probe-result output{font-size:14px;color:var(--ansi-green);font-weight:700;font-variant-numeric:tabular-nums}
-#loss-chart{width:100%;height:150px;margin:0}
+#loss-chart{width:100%;height:180px;margin:0}
 .keybar{display:flex;gap:5px 12px;flex-wrap:wrap;background:#282c34;border:1px solid var(--ansi-line);border-top:0;padding:4px 6px;font-size:11px;color:var(--ansi-dim)}
 .keybar span{white-space:nowrap}
 .keybar kbd{font:inherit;background:var(--ansi-blue);color:var(--bg);padding:0 3px;font-weight:700}

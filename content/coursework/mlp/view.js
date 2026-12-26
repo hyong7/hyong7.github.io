@@ -144,14 +144,14 @@ for(const id of ['show-test','discrete'])$(id).addEventListener('change',request
 $('neuron').addEventListener('change',event=>selectNeuron(...event.target.value.split(':').map(Number)));
 canvases.network.addEventListener('pointerup',event=>{
   const p=pointer(canvases.network,event);
-  const found=positions.find(node=>Math.abs(p.x-node.x)<=node.hitWidth/2&&Math.abs(p.y-node.y)<=node.hitHeight/2);
+  const found=positions.find(node=>Math.abs(p.x-node.x)<=node.size/2&&Math.abs(p.y-node.y)<=node.size/2);
   if(found)selectNeuron(found.layer,found.index);
 });
 canvases.decision.addEventListener('pointerup',event=>{
   if(!decisionBounds)return;
-  const p=pointer(canvases.decision,event),{left,top,width,height}=decisionBounds;
-  if(p.x>=left&&p.x<=left+width&&p.y>=top&&p.y<=top+height){
-    setProbe(2*(p.x-left)/width-1,1-2*(p.y-top)/height);
+  const p=pointer(canvases.decision,event),{left,top,size}=decisionBounds;
+  if(p.x>=left&&p.x<=left+size&&p.y>=top&&p.y<=top+size){
+    setProbe(2*(p.x-left)/size-1,1-2*(p.y-top)/size);
   }
 });
 for(const id of ['probe-x','probe-y'])$(id).addEventListener('change',()=>{
