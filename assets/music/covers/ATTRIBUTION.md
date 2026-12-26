@@ -7,3 +7,9 @@ Artwork is displayed only to identify the corresponding recordings. All rights r
 - `sulan.jpg`: 再會吧！素蘭, 800×800 catalog artwork from Apple Music's artwork CDN.
 
 The requested national-day military-band recording is not assigned an unverified cover.
+
+The following album art is referenced by its catalog image URL (800×800) rather than bundled:
+
+- `Sabina之淚` — My Little Airport, Apple Music catalog album 1583189438.
+- `Nisemonogatari Gekihanongakushu (Original Soundtrack)` — MONOGATARI Series, Apple Music catalog album 1439323749.
+- `F` — 李志, Apple Music catalog album 1447842149.

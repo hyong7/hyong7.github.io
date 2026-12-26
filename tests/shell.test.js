@@ -194,10 +194,18 @@ test('reader bottom button scrolls the document; g/G are no longer intercepted',
   assert.equal(goToBottom(null),false);
 });
 
-test('music contains the six requested tracks and has no bundled audio',async()=>{
+test('music contains the ten requested tracks and has no bundled audio',async()=>{
   const c=await context(),tracks=flattenMusic(config.music);
-  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','长征','恋曲1939','歌声与微笑']);
-  assert.equal(tracks.at(-1).artist,'08 国庆军乐版');
+  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','长征','恋曲1939','歌声与微笑','詩歌舞街','Sabina之淚','Platinum Disco','杭州']);
+  assert.equal(tracks.find(track=>track.id==='gesheng-yu-weixiao').artist,'08 国庆军乐版');
+  assert.equal(new Set(tracks.map(track=>track.id)).size,tracks.length);
+  const mla=tracks.filter(track=>track.artist==='My Little Airport');
+  assert.equal(mla.length,2);
+  assert.equal(mla[0].album,'Sabina之淚');
+  assert.equal(mla[0].cover,mla[1].cover);
+  assert.equal(tracks.find(track=>track.id==='platinum-disco').album,'Nisemonogatari Gekihanongakushu (Original Soundtrack)');
+  assert.equal(tracks.find(track=>track.id==='hangzhou').album,'F');
+  assert.ok(tracks.slice(-4).every(track=>track.cover?.startsWith('https://is1-ssl.mzstatic.com/')));
   assert(tracks.every(x=>!x.src));
   assert.equal((await dispatch(['music'],c)).code,0);
   assert.deepEqual(c.calls,['music']);

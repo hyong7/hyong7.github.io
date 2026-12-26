@@ -49,6 +49,43 @@
           "title": "歌声与微笑"
         }
       ]
+    },
+    {
+      "artist": "My Little Airport",
+      "album": "Sabina之淚",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/f9/7f/72/f97f721b-2de9-07fc-d735-ecf48b9100e5/5059741526848_cover.jpg/800x800bb.jpg",
+      "tracks": [
+        {
+          "id": "shi-ge-wu-jie",
+          "title": "詩歌舞街"
+        },
+        {
+          "id": "sabina-zhi-lei",
+          "title": "Sabina之淚"
+        }
+      ]
+    },
+    {
+      "artist": "MONOGATARI Series",
+      "album": "Nisemonogatari Gekihanongakushu (Original Soundtrack)",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/bb/6d/68/bb6d6815-44bb-6e3b-4c19-20df3de03c69/886447381878.jpg/800x800bb.jpg",
+      "tracks": [
+        {
+          "id": "platinum-disco",
+          "title": "Platinum Disco"
+        }
+      ]
+    },
+    {
+      "artist": "李志",
+      "album": "F",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/42/e4/ba/42e4baea-a788-4ec9-3d03-f1dfa2674b96/9787883255154.jpg/800x800bb.jpg",
+      "tracks": [
+        {
+          "id": "hangzhou",
+          "title": "杭州"
+        }
+      ]
     }
   ]
 }
