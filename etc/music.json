@@ -20,17 +20,6 @@
       ]
     },
     {
-      "artist": "Aphex Twin",
-      "album": "Richard D. James Album",
-      "cover": "assets/music/covers/rdj.jpg",
-      "tracks": [
-        {
-          "id": "4",
-          "title": "4"
-        }
-      ]
-    },
-    {
       "artist": "罗大佑",
       "album": "原乡",
       "cover": "assets/music/covers/yuanxiang.jpg",
@@ -38,17 +27,6 @@
         {
           "id": "changzheng",
           "title": "长征"
-        }
-      ]
-    },
-    {
-      "artist": "罗大佑",
-      "album": "首都",
-      "cover": "assets/music/covers/capital.jpg",
-      "tracks": [
-        {
-          "id": "shoudu",
-          "title": "首都"
         }
       ]
     },
