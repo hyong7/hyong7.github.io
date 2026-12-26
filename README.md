@@ -35,6 +35,8 @@ uses the same command. Press `Esc` in a shell pane or `Ctrl-b` then `x` to
 close the second pane. `Ctrl-b` then `o` switches focus. This is a two-pane, browser-based tmux-style
 implementation rather than the native tmux server.
 
+By default, the startup command list in `etc/shell.json` runs `neofetch` then `tmux -c music`, leaving the original terminal available. Remove the second entry to start without the music pane.
+
 `music` opens a random radio player. `etc/music.json` contains the track pool and
 album art; `n` discovers another random track in the entire catalog, including unlinked tracks.
 Automatic playback rotates only among tracks with linked audio, so discovering and attaching another track remains possible after the first attachment. Press

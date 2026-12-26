@@ -10,6 +10,16 @@ import {showMusic} from '../term/music.js';
 
 const quote=value=>"'"+String(value).replace(/'/g,"'\\''")+"'";
 
+// Run startup commands through the normal shell queue, keeping legacy string
+// configuration compatible. A command-driven tmux pane returns immediately
+// while its foreground music process remains active in that pane.
+export async function runStartup(startup,run){
+  const commands=Array.isArray(startup)?startup:[startup];
+  for(const command of commands){
+    if(typeof command==='string'&&command.trim())await run(command);
+  }
+}
+
 export async function startShell({config,readText,term,wm}) {
   const {shell,theme}=config,HOME=shell.home;
   const fs=new FileSystem(readText,commandList,HOME,shell.cwd);
@@ -121,7 +131,7 @@ export async function startShell({config,readText,term,wm}) {
   }
 
   const main=createSession(term,fs);
-  await main.run(shell.startup);
+  await runStartup(shell.startup,main.run);
   if(documentErrors.length){
     term.print('Some coursework content is unavailable:\n'+documentErrors.join('\n'),'output dim');term.blank();
   }

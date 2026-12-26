@@ -5,6 +5,7 @@ import {FileSystem, PATH} from '../shell/fs.js';
 import {commands,commandList,dispatch} from '../shell/registry.js';
 import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
+import {runStartup} from '../shell/main.js';
 import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 import {readerAction,readerHints,canJumpToBottom,goToBottom,readerPageUrl} from '../wm/reader.js';
@@ -221,6 +222,20 @@ test('radio rotates every eligible track once and avoids a repeat across cycles'
   const second=next(all,current);assert.notEqual(second,current);
   assert.equal(next([6],second),6);
   assert.equal(next([],6),undefined);
+});
+
+test('startup runs neofetch then opens music in a command-driven tmux pane',async()=>{
+  const c=await context();
+  await runStartup(config.shell.startup,async raw=>{
+    const [argv]=parse(raw);
+    assert.equal((await dispatch(argv,c)).code,0);
+  });
+  assert.deepEqual(c.calls,['neofetch',['tmux','music']]);
+  const legacy=[];
+  await runStartup('neofetch',async raw=>legacy.push(raw));
+  assert.deepEqual(legacy,['neofetch']);
+  await runStartup([],async raw=>legacy.push(raw));
+  assert.deepEqual(legacy,['neofetch']);
 });
 
 test('tmux dispatches a quoted command, or starts an interactive shell',async()=>{

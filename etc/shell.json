@@ -3,7 +3,7 @@
   "home": "/home/yung",
   "cwd": "/",
   "name": "yung-sh",
-  "startup": "neofetch",
+  "startup": ["neofetch", "tmux -c music"],
   "title": "~yung",
   "description": "Yung — personal profile and coursework.",
   "terminalLabel": "Yung's terminal homepage"
