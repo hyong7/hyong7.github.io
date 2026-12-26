@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../../styles/mlp.css">
 </head>
 <body>
-  <main class="report mlp-report">
+  <main class="report mlp-report" aria-label="MLP terminal workbench">
     <header class="report-header">
       <nav aria-label="Breadcrumb"><a href="../../">~yung</a><span>/</span><span>coursework</span><span>/</span><h1>mlp</h1></nav>
     </header>
@@ -100,10 +100,10 @@
             </div>
           </div>
           <div id="layer-controls" class="layer-controls" aria-label="Hidden layer widths"></div>
-          <canvas id="network" role="img" aria-label="Network topology and neuron response maps"></canvas>
+          <canvas id="network" tabindex="0" role="img" aria-label="Network topology and neuron response maps"></canvas>
           <div class="legend">
             <span><i class="positive"></i>+w</span><span><i class="negative"></i>−w</span>
-            <span>width = |w|</span>
+            <span>heavy = |w|</span>
           </div>
           <div class="neuron-inspector">
             <canvas id="neuron-map" role="img" aria-label="Selected neuron response map"></canvas>
@@ -125,7 +125,7 @@
                 <label><input id="discrete" type="checkbox"> discrete</label>
               </div>
             </div>
-            <canvas id="decision" role="img" aria-label="Decision boundary. Filled points: training; hollow points: test. Select a point to probe."></canvas>
+            <canvas id="decision" tabindex="0" role="img" aria-label="Decision boundary. Filled points: training; hollow points: test. Select a point or use arrow keys to probe."></canvas>
             <div class="legend decision-legend">
               <span><i class="dot negative"></i>class 0</span><span><i class="dot positive"></i>class 1</span><span>● train ○ test</span>
             </div>
@@ -138,11 +138,12 @@
           <section class="panel loss-panel">
             <div class="panel-header"><h2>loss</h2><span class="detail">BCE / 240 epochs</span></div>
             <canvas id="loss-chart" role="img" aria-label="Training and test binary cross-entropy by epoch"></canvas>
-            <div class="legend"><span><i class="positive"></i>train</span><span><i class="test-line"></i>test</span></div>
+            <div class="legend"><span><i class="train-line"></i>train</span><span><i class="test-line"></i>test</span></div>
           </section>
         </div>
       </div>
     </div>
+    <footer class="keybar" aria-label="Keyboard shortcuts"><span><kbd>SPC</kbd> run/pause</span><span><kbd>s</kbd> step</span><span><kbd>r</kbd> reset</span><span><kbd>+/-</kbd> layers</span><span><kbd>Esc</kbd> pause</span><span><kbd>Tab</kbd> focus</span><span><kbd>↑↓←→</kbd> inspect / probe</span></footer>
   </main>
   <script type="module" src="mlp/view.js"></script>
 </body>

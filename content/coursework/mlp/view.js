@@ -1,6 +1,7 @@
 import {features} from './data.js';
 import {defaults,createExperiment,trainEpoch,inferPoint,sampleFields} from './experiment.js';
 import {drawNetwork,drawDecision,drawInspector,drawLoss,neuronName} from './render.js';
+import {terminalCommand} from './keys.js';
 
 const $=id=>document.getElementById(id);
 const config={...defaults,featureIds:[...defaults.featureIds],hidden:[...defaults.hidden]};
@@ -112,7 +113,7 @@ function render(){
   drawInspector(canvases.inspector,state,field,selected);
   drawLoss(canvases.loss,state.history);
   updateProbe(values);
-  canvases.network.setAttribute('aria-label','Network topology '+state.network.topology.join(' → ')+'. Select a neuron to inspect its response and parameters.');
+  canvases.network.setAttribute('aria-label','Network topology '+state.network.topology.join(' → ')+'. Select a neuron or use arrow keys to inspect its response and parameters.');
 }
 function changeExperiment(id,key,convert=value=>value){
   $(id).addEventListener('change',event=>{config[key]=convert(event.target.value);rebuild();});
@@ -143,19 +144,37 @@ for(const id of ['show-test','discrete'])$(id).addEventListener('change',request
 $('neuron').addEventListener('change',event=>selectNeuron(...event.target.value.split(':').map(Number)));
 canvases.network.addEventListener('pointerup',event=>{
   const p=pointer(canvases.network,event);
-  const found=positions.find(node=>Math.abs(p.x-node.x)<=node.size/2&&Math.abs(p.y-node.y)<=node.size/2);
+  const found=positions.find(node=>Math.abs(p.x-node.x)<=node.hitWidth/2&&Math.abs(p.y-node.y)<=node.hitHeight/2);
   if(found)selectNeuron(found.layer,found.index);
 });
 canvases.decision.addEventListener('pointerup',event=>{
   if(!decisionBounds)return;
-  const p=pointer(canvases.decision,event),{left,top,size}=decisionBounds;
-  if(p.x>=left&&p.x<=left+size&&p.y>=top&&p.y<=top+size){
-    setProbe(2*(p.x-left)/size-1,1-2*(p.y-top)/size);
+  const p=pointer(canvases.decision,event),{left,top,width,height}=decisionBounds;
+  if(p.x>=left&&p.x<=left+width&&p.y>=top&&p.y<=top+height){
+    setProbe(2*(p.x-left)/width-1,1-2*(p.y-top)/height);
   }
 });
 for(const id of ['probe-x','probe-y'])$(id).addEventListener('change',()=>{
   const x=Number($('probe-x').value),y=Number($('probe-y').value);
   if(Number.isFinite(x)&&Number.isFinite(y))setProbe(x,y);
+});
+// Keyboard controls share the same event handlers as their visible controls.
+document.addEventListener('keydown',event=>{
+  const command=terminalCommand(event);if(!command)return;
+  if(command==='pause'){event.preventDefault();setRunning(false);return;}
+  if(command.startsWith('Arrow')){
+    const dx=command==='ArrowRight'?1:command==='ArrowLeft'?-1:0;
+    const dy=command==='ArrowDown'?1:command==='ArrowUp'?-1:0;
+    if(event.target===canvases.decision){event.preventDefault();setProbe(probe.x+dx*.05,probe.y-dy*.05);}
+    else if(event.target===canvases.network){
+      event.preventDefault();
+      const layer=Math.max(0,Math.min(state.network.topology.length-1,selected.layer+dx));
+      const index=Math.max(0,Math.min(state.network.topology[layer]-1,selected.index+dy));
+      selectNeuron(layer,index);
+    }
+    return;
+  }
+  event.preventDefault();$(command).click();
 });
 if(matchMedia('(max-width:980px)').matches)$('settings').open=false;
 const resize=new ResizeObserver(requestDraw);
