@@ -19,59 +19,71 @@ export function showMusic({term,config,files,signal}){
     const stage=frame.content,player=el('section','music-player');stage.classList.add('music-stage');
     const artwork=el('div','music-artwork');
     const cover=el('img','music-cover');cover.hidden=true;cover.alt='';
-    cover.decoding='async';cover.fetchPriority='high';
+    cover.decoding='async';cover.fetchPriority='high';cover.referrerPolicy='no-referrer';
     const noCover=el('pre','music-no-cover','    ╭─────╮\n  ╭─┤     ├─╮\n  │ │  ●  │ │\n  ╰─┤     ├─╯\n    ╰─────╯');
     artwork.append(cover,noCover);
     cover.addEventListener('load',()=>{cover.hidden=false;noCover.hidden=true;});
     cover.addEventListener('error',()=>{cover.hidden=true;noCover.hidden=false;});
 
     const details=el('div','music-details');
-    const status=el('div','music-state');
+    const status=el('div','music-state');status.setAttribute('role','status');
     const title=el('div','music-track-title');
     const artist=el('div','music-track-artist');
     const album=el('div','music-track-album');
     const timeline=el('div','music-timeline');
-    const bar=el('button','music-bar');bar.type='button';bar.setAttribute('aria-label','Seek');
+    const bar=el('input','music-bar');bar.type='range';bar.min='0';bar.max='1000';bar.step='1';bar.value='0';bar.setAttribute('aria-label','Playback position');
     const times=el('div','music-times');
     const elapsed=el('span','music-time'),duration=el('span','music-time');
     times.append(elapsed,duration);timeline.append(bar,times);
     const controls=el('div','music-controls');
-    const play=control('[ > ]','Play or pause',toggle);
-    const next=control('[ >> ]','Discover another random track',()=>nextTrack(true));
-    const fileButton=control('[ f: load ]','Attach local audio to current track',chooseFile);
+    const play=control('[> play]','Play',toggle);play.classList.add('music-play');
+    const next=control('[>> next]','Discover another random track',()=>nextTrack(true));
+    const fileButton=control('[f load]','Attach local audio to current track',chooseFile);
     const volume=el('span','music-volume');
+    const volumeControls=el('div','music-volume-controls');
+    const quieter=control('[−]','Decrease volume',()=>changeVolume(-.05));
+    const louder=control('[+]','Increase volume',()=>changeVolume(.05));
+    volumeControls.append(quieter,volume,louder);
     const fileInput=el('input');fileInput.type='file';fileInput.accept='audio/*,.flac,.m4a,.mp3,.wav,.ogg,.opus,.aac';fileInput.hidden=true;
-    controls.append(play,next,fileButton,volume,fileInput);
+    controls.append(play,next,fileButton,volumeControls,fileInput);
     const audio=el('audio');audio.preload='metadata';audio.hidden=true;
     details.append(status,title,artist,album,timeline,controls,audio);
     player.append(artwork,details);stage.append(player);
-    let current=-1,objectUrl='',attachedIndex=-1,playingError=false,finished=false;
+    let current=-1,objectUrl='',attachedIndex=-1,playingError=false,finished=false,preloadTimer;
     const preloadedCovers=new Map();
     function preloadCovers(){
       // Warm the browser cache once per distinct album, not once per track.
       // Start the visible image first; other artwork is low priority.
+      const local=new URL('../assets/music/covers/',import.meta.url).href;
       for(const src of new Set(tracks.map(coverSource).filter(Boolean))){
-        if(src===cover.getAttribute('src')||preloadedCovers.has(src))continue;
+        if(finished||!src.startsWith(local)||src===cover.getAttribute('src')||preloadedCovers.has(src))continue;
         const image=new Image();image.decoding='async';image.fetchPriority='low';
         preloadedCovers.set(src,image);image.src=src;
       }
     }
     function focus(){frame.focus();}
     function control(text,label,action){
-      const button=el('button','music-key',text);button.type='button';button.setAttribute('aria-label',label);
+      const button=el('button','music-key',text);button.type='button';button.setAttribute('aria-label',label);button.title=label;
       button.addEventListener('click',()=>{action();focus();});return button;
     }
     function hasSource(track){return !!track&&(files.has(track.id)||!!configuredSource(track));}
     function render(){
       const track=tracks[current],linked=hasSource(track),length=Number.isFinite(audio.duration)?audio.duration:NaN;
       const fraction=length>0?Math.min(1,Math.max(0,audio.currentTime/length)):0;
-      const filled=Math.round(fraction*40);
       elapsed.textContent=formatTime(audio.currentTime);duration.textContent=formatTime(length);
-      bar.textContent='['+'━'.repeat(filled)+(filled<40?'●':'')+'─'.repeat(Math.max(0,39-filled))+']';
-      bar.setAttribute('aria-valuetext',Math.round(fraction*100)+'%');
-      status.textContent=linked?(playingError||audio.error?'[error]':audio.paused?'[paused]':'[playing]'):'[unlinked]';
-      play.textContent=audio.paused?'[ > ]':'[ || ]';
+      bar.value=String(Math.round(fraction*1000));bar.style.setProperty('--progress',fraction*100+'%');
+      bar.disabled=!linked||!(length>0);
+      bar.setAttribute('aria-valuetext',formatTime(audio.currentTime)+' / '+formatTime(length));
+      const state=!linked?'unlinked':playingError||audio.error?'error':audio.paused?'paused':'playing';
+      const stateLabels={unlinked:'○ NO AUDIO',error:'! ERROR',paused:'Ⅱ PAUSED',playing:'● PLAYING'};
+      if(status.dataset.state!==state){status.dataset.state=state;status.textContent=stateLabels[state];}
+      play.disabled=!linked;
+      play.textContent=audio.paused?'[> play]':'[|| pause]';
+      play.setAttribute('aria-label',audio.paused?'Play':'Pause');
+      play.title=audio.paused?'Play (Space)':'Pause (Space)';
+      fileButton.classList.toggle('music-load-needed',!linked);
       volume.textContent='VOL '+Math.round(audio.volume*100)+'%';
+      quieter.disabled=audio.volume<=0;louder.disabled=audio.volume>=1;
     }
     function unload(){
       audio.pause();audio.removeAttribute('src');audio.load();
@@ -108,17 +120,17 @@ export function showMusic({term,config,files,signal}){
       if(file&&tracks[attachedIndex]){files.set(tracks[attachedIndex].id,file);setTrack(attachedIndex,true);}
       focus();
     });
-    bar.addEventListener('click',event=>{
-      if(Number.isFinite(audio.duration)&&event.detail){const bounds=bar.getBoundingClientRect();audio.currentTime=audio.duration*Math.min(1,Math.max(0,(event.clientX-bounds.left)/bounds.width));render();}
-      focus();
+    bar.addEventListener('input',()=>{
+      if(Number.isFinite(audio.duration)){audio.currentTime=audio.duration*Number(bar.value)/1000;render();}
     });
     for(const type of ['loadedmetadata','durationchange','timeupdate','pause','play','error','volumechange'])audio.addEventListener(type,render);
     audio.addEventListener('ended',()=>nextTrack(true,true));
     function dispose(){
-      finished=true;unload();preloadedCovers.clear();
+      finished=true;clearTimeout(preloadTimer);unload();preloadedCovers.clear();
     }
     function onKey(event){
       if(event.defaultPrevented||event.metaKey||event.altKey||event.isComposing||event.target.closest?.('[role="scrollbar"]'))return;
+      if(event.target===bar&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(event.key))return;
       const action=event.ctrlKey?(event.key.toLowerCase()==='c'?'quit':null):musicAction(event.key,event.code);
       if(!action)return;
       if(action==='toggle'&&event.target.closest?.('button'))return;
@@ -132,7 +144,7 @@ export function showMusic({term,config,files,signal}){
       else if(action==='next')nextTrack(true);
       else if(action==='file')chooseFile();
     }
-    return {onKey,dispose,onMount(){nextTrack(true,true);preloadCovers();}};
+    return {onKey,dispose,onMount(){nextTrack(true,true);preloadTimer=setTimeout(preloadCovers,900);}};
   });
 }
 

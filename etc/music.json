@@ -77,6 +77,43 @@
           "title": "杭州"
         }
       ]
+    },
+    {
+      "artist": "Aphex Twin",
+      "album": "Drukqs",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/98/75/2f/98752fcb-0c8f-1e6e-cca3-2553ac9d46ab/0801061009236.png/480x480bb.jpg",
+      "tracks": [
+        {
+          "id": "avril-14th",
+          "title": "Avril 14th"
+        }
+      ]
+    },
+    {
+      "artist": "Daniel Pemberton",
+      "album": "Project Hail Mary (Original Motion Picture Score)",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/05/e1/19/05e1191c-c7e3-6ff2-11b2-6141413a640e/196874103975.jpg/480x480bb.jpg",
+      "tracks": [
+        {
+          "id": "amaze-amaze-amaze-fist-my-bump",
+          "title": "Amaze Amaze Amaze (Fist My Bump) [from \"Project Hail Mary\"]"
+        },
+        {
+          "id": "amaze-amaze-amaze-life-on-erid",
+          "title": "Amaze Amaze Amaze (Life on Erid) [from \"Project Hail Mary\"]"
+        }
+      ]
+    },
+    {
+      "artist": "chuuisinsane & nicopatty",
+      "album": "untitled tag game",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/03/e9/4c/03e94c9a-5c40-73dd-beb1-d2e9592b74e6/artwork.jpg/480x480bb.jpg",
+      "tracks": [
+        {
+          "id": "snooze-intermission",
+          "title": "snooze (intermission)"
+        }
+      ]
     }
   ]
 }

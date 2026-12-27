@@ -109,7 +109,9 @@ test('GNU-style option parsing and pipeline output',async()=>{
   assert.equal((await dispatch(['grep','-in','soochow','profile.md'],c)).stdout,matches.map(({line,index})=>(index+1)+':'+line+'\n').join(''));
   assert.equal((await dispatch(['grep','-F','not here','profile.md'],c)).code,1);
   assert.equal((await dispatch(['head','--lines=1','profile.md'],c)).stdout,raw.stdout.split('\n')[0]+'\n');
-  assert.equal((await dispatch(['tail','-n1','profile.md'],c)).stdout,'GitHub: https://github.com/hyong7\n');
+  assert.equal((await dispatch(['tail','-n1','profile.md'],c)).stdout,raw.stdout.trimEnd().split('\n').at(-1)+'\n');
+  assert.match(raw.stdout,/Mail1: h\.yongqi@outlook\.com/);
+  assert.match(raw.stdout,/Mail2: yqhe@stu\.suda\.edu\.cn/);
   assert.equal((await dispatch(['head','-n','-1'],{...c,stdin:'x\ny\nz\n'})).stdout,'x\ny\n');
   assert.equal((await dispatch(['cat','--','-'],{...c,stdin:'ok\n'})).stdout,'ok\n');
   assert.equal((await dispatch(['ls','--invalid'],c)).code,2);
@@ -220,9 +222,9 @@ test('reader bottom button scrolls the document; g/G are no longer intercepted',
   assert.equal(goToBottom(null),false);
 });
 
-test('music contains the nine requested tracks and has no bundled audio',async()=>{
+test('music contains the requested tracks and has no bundled audio',async()=>{
   const c=await context(),tracks=flattenMusic(config.music);
-  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','长征','恋曲1939','詩歌舞街','Sabina之淚','Platinum Disco','杭州']);
+  assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','长征','恋曲1939','詩歌舞街','Sabina之淚','Platinum Disco','杭州','Avril 14th','Amaze Amaze Amaze (Fist My Bump) [from "Project Hail Mary"]','Amaze Amaze Amaze (Life on Erid) [from "Project Hail Mary"]','snooze (intermission)']);
   assert.ok(!tracks.some(track=>track.id==='gesheng-yu-weixiao'));
   assert.equal(new Set(tracks.map(track=>track.id)).size,tracks.length);
   const mla=tracks.filter(track=>track.artist==='My Little Airport');
@@ -232,9 +234,15 @@ test('music contains the nine requested tracks and has no bundled audio',async()
   assert.equal(tracks.find(track=>track.id==='platinum-disco').album,'Nisemonogatari Gekihanongakushu (Original Soundtrack)');
   assert.equal(tracks.find(track=>track.id==='hangzhou').album,'F');
   const covers=[...new Set(tracks.map(track=>track.cover))];
-  assert.equal(covers.length,6);
+  assert.equal(covers.length,9);
+  const localCovers=covers.filter(path=>path.startsWith('assets/'));
+  assert.equal(localCovers.length,6);
+  for(const url of covers.filter(path=>!localCovers.includes(path)))assert.match(url,/^https:\/\/is1-ssl\.mzstatic\.com\/image\/thumb\/.+\/480x480bb\.jpg$/);
+  assert.equal(tracks.find(track=>track.id==='avril-14th').album,'Drukqs');
+  assert.equal(tracks.filter(track=>track.artist==='Daniel Pemberton').length,2);
+  assert.equal(tracks.find(track=>track.id==='snooze-intermission').artist,'chuuisinsane & nicopatty');
   let coverBytes=0;
-  for(const path of covers){
+  for(const path of localCovers){
     assert.match(path,/^assets\/music\/covers\/[a-z-]+\.webp$/);
     const bytes=await readFile(new URL('../'+path,import.meta.url));
     assert.equal(bytes.subarray(0,4).toString(),'RIFF');

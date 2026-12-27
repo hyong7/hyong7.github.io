@@ -13,3 +13,9 @@ Additional local catalog artwork from Apple Music:
 - `lizhi-f.webp`: F — 李志, Apple Music catalog album 1447842149.
 
 All six covers are locally hosted WebP files, resized without cropping to a maximum of 640×640 pixels for fast, high-density display.
+
+Additional 480×480 catalog artwork from Apple Music, loaded on demand (not prefetched):
+
+- Drukqs — Aphex Twin, catalog album 282559693.
+- Project Hail Mary (Original Motion Picture Score) — Daniel Pemberton, catalog album 1884144779.
+- untitled tag game — chuuisinsane, catalog album 1809547706.
