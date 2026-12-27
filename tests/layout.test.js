@@ -134,7 +134,9 @@ test('sakura is a decorative, self-contained field without interactive controls'
   try{
     const field=createSakuraField();assert.equal(field.className,'bio-sakura');
     assert.equal(field.attributes['aria-hidden'],'true');assert.equal(field.children.length,16);
-    for(const petal of field.children){assert.equal(petal.className,'bio-petal');assert.equal(petal.tag,'span');}
+    for(const petal of field.children){assert.equal(petal.className,'bio-petal');assert.equal(petal.tag,'span');assert(petal.textContent.length>0);}
+    assert(field.children.some(petal=>petal.textContent.includes('❀')));
+    assert(field.children.some(petal=>petal.textContent.includes('\n')&&/[\u2800-\u28ff]/u.test(petal.textContent)));
     assert.equal(createSakuraField(3).children.length,3);
   }finally{globalThis.document=oldDocument;}
 });
