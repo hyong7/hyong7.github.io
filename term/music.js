@@ -1,6 +1,6 @@
 import {el} from './dom.js';
 import {showDisplay} from './display.js';
-import {createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
+import {createRadioStation,radioTracks,formatTime,musicAction} from '../shell/music.js';
 
 function configuredSource(track){
   const src=track.src;
@@ -15,7 +15,7 @@ function coverSource(track){
 
 export function showMusic({term,config,files,signal}){
   return showDisplay({term,signal,className:'music-tui',title:'music / radio',label:'Music radio',hints:['Space play/pause','n discover','h/← l/→ seek','j/↓ k/↑ volume','f load','Esc/q quit']},(frame,finish)=>{
-    const tracks=flattenMusic(config),station=createRadioStation(tracks,hasSource);
+    const tracks=radioTracks(config),station=createRadioStation(tracks,hasSource);
     const stage=frame.content,player=el('section','music-player');stage.classList.add('music-stage');
     const artwork=el('div','music-artwork');
     const cover=el('img','music-cover');cover.hidden=true;cover.alt='';
@@ -144,7 +144,10 @@ export function showMusic({term,config,files,signal}){
       else if(action==='next')nextTrack(true);
       else if(action==='file')chooseFile();
     }
-    return {onKey,dispose,onMount(){nextTrack(true,true);preloadTimer=setTimeout(preloadCovers,900);}};
+    return {onKey,dispose,onMount(){
+      if(tracks.length){nextTrack(true,true);preloadTimer=setTimeout(preloadCovers,900);}
+      else{title.textContent='No tracks';next.disabled=true;fileButton.disabled=true;render();}
+    }};
   });
 }
 

@@ -2,6 +2,14 @@ export function flattenMusic(config){
   return config.groups.flatMap(({artist,album,cover,tracks},group)=>tracks.map(track=>({...track,artist,album,cover,group})));
 }
 
+// Keep the entire catalog independent of the temporary radio selection.
+export function radioTracks(config){
+  const tracks=flattenMusic(config);
+  if(!Array.isArray(config.rotation))return tracks;
+  const ids=new Set(config.rotation);
+  return tracks.filter(track=>ids.has(track.id));
+}
+
 // Shuffle without repeats within a cycle, and avoid repeating its boundary.
 export function createRadioQueue(random=Math.random){
   const played=new Set();

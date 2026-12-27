@@ -12,7 +12,7 @@ import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 import {readerAction,readerHints,readerPageUrl} from '../wm/reader.js';
 import {canJumpToBottom,goToBottom} from '../term/display.js';
 import {createPrefix,shouldExitOnEscape} from '../wm/tmux.js';
-import {createRadioQueue,createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
+import {createRadioQueue,createRadioStation,flattenMusic,radioTracks,formatTime,musicAction} from '../shell/music.js';
 
 const config=await loadConfig(path=>readFile(new URL('../'+path,import.meta.url),'utf8'));
 const HOME=config.shell.home;
@@ -257,6 +257,16 @@ test('music contains the requested tracks and has no bundled audio',async()=>{
   assert.deepEqual(c.calls,['music']);
   assert.match((await dispatch(['music'],{...c,direct:false})).stdout,/Aphex Twin - Xtal/);
   assert.equal((await dispatch(['music','x'],c)).code,2);
+});
+
+test('temporary radio rotation keeps the complete catalog and only selects enabled tracks',()=>{
+  const all=flattenMusic(config.music),selected=radioTracks(config.music);
+  assert.equal(all.length,13);assert.deepEqual(selected.map(x=>x.id),['shi-ge-wu-jie']);
+  const station=createRadioStation(selected,()=>true,()=>.99);
+  assert.equal(station.next(-1,{automatic:true}),0);
+  for(let i=0;i<10;i++){assert.equal(station.next(0),0);assert.equal(station.next(0,{automatic:true}),0);}
+  assert.deepEqual(radioTracks({...config.music,rotation:null}),all);
+  assert.deepEqual(radioTracks({...config.music,rotation:[]}),[]);
 });
 
 test('music terminal key mappings and time formatting',()=>{
