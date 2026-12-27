@@ -38,7 +38,9 @@ Automatic playback rotates only among tracks with linked audio, so discovering a
 `f` to attach a local audio file to the current track for the browser session,
 or configure an authorized `src` under `assets/music/`. No audio is bundled.
 
-On narrow screens the pane order becomes a vertical stack; zoom a pane for more room. A one-shot CRT scan reveals the workspace and newly loaded readers (disabled with reduced-motion preferences); the reader retains its keyboard controls for same-origin pages and offers an explicit open-in-tab fallback for external pages. Tux animation is mounted per terminal, suspended offscreen or under reduced-motion preferences, and disposed with its scrollback.
+On narrow screens the pane order becomes a vertical stack; zoom a pane for more room. A one-shot CRT scan reveals the workspace and newly loaded readers (disabled with reduced-motion preferences); the reader retains keyboard controls for same-origin pages and offers an explicit open-in-tab fallback for external pages. Tux animation is mounted per terminal, suspended offscreen or under reduced-motion preferences, and disposed with its scrollback.
+
+All foreground displays use `term/display.js`: `showDisplay` mounts a command's content and keys into the shared coursework-style frame, and `createDisplayFrame` supports embedded readers. The frame owns the optional header, scrollable content, terminal-style scrollbar, conditional jump-to-bottom, status bar, Close/Escape and optional Open in tab action. Commands provide their content and program-specific behavior through the template; no separate frame CSS or lifetime is needed. `term/scrollbar.js` implements the same scrollbar for the shell and displays. Same-origin iframe documents are bound to it; cross-origin documents cannot expose their native scrolling to the parent.
 
 Run `npm test` to exercise the shell, radio policy, renderer lifecycle and MLP without a browser. The Pages workflow regenerates the content index and runs these tests before deployment; pull requests run tests without publishing.
 

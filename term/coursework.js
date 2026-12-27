@@ -1,5 +1,5 @@
 import {el,validUrl} from './dom.js';
-import {createStatusBar} from './statusbar.js';
+import {showDisplay} from './display.js';
 import {isOpenAccess,courseStatus} from '../shell/coursework.js';
 
 // Normalize text keys and physical key codes (including IME key events).
@@ -23,15 +23,11 @@ export function pickerAction(key,index,length,ctrlKey=false,inCourse=false) {
 }
 
 export function browseCoursework({term,courses,path,open,initialCourse,signal}) {
-  return new Promise(resolve=>{
-    const screen=el('section','tui-screen coursework-tui');
-    const header=el('div','coursework-tui-header',path);
-    const list=el('div','coursework-tui-list');
+  return showDisplay({term,signal,className:'coursework-tui',title:path,label:'Coursework',hints:['h/← back','j/↓ down','k/↑ up','l/→/Enter open','Esc/q quit']},(frame,finish)=>{
+    const {header,content:list}=frame;list.classList.add('coursework-tui-list');
     list.setAttribute('role','listbox');list.setAttribute('aria-label','Coursework');list.tabIndex=0;
-    const footer=createStatusBar(['h/← back','j/↓ down','k/↑ up','l/→/Enter open','Esc/q quit']);
-    screen.append(header,list,footer);
     let course=initialCourse&&isOpenAccess(initialCourse)?initialCourse:null;
-    let courseIndex=course?courses.indexOf(course):0,index=0,release,rows=[],finished=false;
+    let courseIndex=course?courses.indexOf(course):0,index=0,rows=[];
     function draw(){
       header.textContent=path+(course?'/'+course.id:'');
       list.replaceChildren();
@@ -49,7 +45,7 @@ export function browseCoursework({term,courses,path,open,initialCourse,signal}) 
       list.append(row);
       return row;
     });
-      render();
+      render();frame.syncScroll();
     }
     function render(){
       rows.forEach((row,i)=>row.setAttribute('aria-selected',String(i===index)));
@@ -70,21 +66,12 @@ export function browseCoursework({term,courses,path,open,initialCourse,signal}) 
       if(item&&validUrl(item.url)){open(item);return true;}
       return false;
     }
-    function finish(){
-      if(finished)return;finished=true;
-      document.removeEventListener('keydown',onKey,true);
-      signal?.removeEventListener('abort',finish);
-      release();resolve();
-    }
     function onKey(event){
-      const active=document.activeElement;
-      // Do not intercept a different active split window.
-      if(event.defaultPrevented||!term.frame.contains(active))return;
-      if(event.metaKey||event.altKey)return;
+      if(event.defaultPrevented||event.isComposing||event.metaKey||event.altKey)return;
       const key=normalizePickerKey(event.key,event.code);
       if(event.ctrlKey&&key!=='c')return;
+      if(event.target.closest?.('button,a,[role="scrollbar"]')&&key!=='q'&&!(event.ctrlKey&&key==='c'))return;
       const action=pickerAction(key,index,rows.length,event.ctrlKey,!!course);
-      if(key==='Tab'){event.preventDefault();list.focus({preventScroll:true});return;}
       if(!action)return;
       event.preventDefault();event.stopPropagation();
       if(action.type==='exit')finish();
@@ -92,11 +79,8 @@ export function browseCoursework({term,courses,path,open,initialCourse,signal}) 
       else if(action.type==='open')openSelected();
       else select(action.index);
     }
-    screen.addEventListener('click',event=>{if(!event.target.closest('.coursework-tui-row'))list.focus({preventScroll:true});});
-    // Let the terminal own focus while the TUI is active, not the shell prompt.
+    list.addEventListener('click',event=>{if(!event.target.closest('.coursework-tui-row'))list.focus({preventScroll:true});});
     draw();
-    release=term.takeOver(screen,list);
-    document.addEventListener('keydown',onKey,true);
-    signal?.addEventListener('abort',finish,{once:true});
+    return {focusTarget:list,onKey};
   });
 }

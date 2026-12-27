@@ -1,5 +1,5 @@
 import {el} from './dom.js';
-import {attachScrollbar} from './scrollbar.js';
+import {attachScrollbar,createScrollbar} from './scrollbar.js';
 
 export function createTerminal(shell,suffix='') {
   const template=document.createElement('template');
@@ -12,7 +12,6 @@ export function createTerminal(shell,suffix='') {
       <span class="input-wrap"><input id="shell-input" class="shell-input" aria-label="Terminal command" placeholder=" " autocomplete="off" autocapitalize="off" spellcheck="false"><span class="cursor" aria-hidden="true"></span></span>
     </form>
   </main>
-  <div id="terminal-scrollbar" class="terminal-scrollbar" role="scrollbar" aria-label="Terminal scroll" aria-controls="terminal" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="-1" hidden><span id="terminal-thumb" class="terminal-thumb"></span></div>
   </div>`;
   const frame=template.content.firstElementChild;
   const terminal=frame.querySelector('#terminal');
@@ -24,8 +23,9 @@ export function createTerminal(shell,suffix='') {
   terminal.tabIndex=-1;
   frame.querySelector('.prompt-user').textContent=shell.user+':';
   const form=frame.querySelector('#shell-form');
-  const scrollbar=frame.querySelector('#terminal-scrollbar'),scrollThumb=frame.querySelector('#terminal-thumb');
-  const {syncScroll,dispose:disposeScrollbar}=attachScrollbar({terminal,initial,scrollback,scrollbar,scrollThumb});
+  const {scrollbar,scrollThumb}=createScrollbar({id:'terminal-scrollbar',controls:terminal.id});frame.append(scrollbar);
+  const {bind,syncScroll,dispose:disposeScrollbar}=attachScrollbar({scrollbar,scrollThumb});
+  bind(terminal,{observe:[initial,scrollback]});
   if(suffix){
     for(const node of frame.querySelectorAll('[id]'))node.id+=suffix;
     form.querySelector('label').htmlFor=input.id;
@@ -72,11 +72,11 @@ export function createTerminal(shell,suffix='') {
     if(alternate)throw Error('terminal is already in use');
     const previousScroll=terminal.scrollTop;
     alternate={screen,target};
-    terminal.classList.add('tui-active');terminal.append(screen);terminal.scrollTop=0;
+    frame.classList.add('display-active');terminal.classList.add('tui-active');terminal.append(screen);terminal.scrollTop=0;
     syncScroll();focus();
     return ()=>{
       if(alternate?.screen!==screen)return;
-      alternate=null;screen.remove();terminal.classList.remove('tui-active');
+      alternate=null;screen.remove();frame.classList.remove('display-active');terminal.classList.remove('tui-active');
       terminal.scrollTop=previousScroll;syncScroll();focus();
     };
   }

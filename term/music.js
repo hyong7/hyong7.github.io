@@ -1,5 +1,5 @@
 import {el} from './dom.js';
-import {createStatusBar} from './statusbar.js';
+import {showDisplay} from './display.js';
 import {createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
 
 function configuredSource(track){
@@ -14,11 +14,9 @@ function coverSource(track){
 }
 
 export function showMusic({term,config,files,signal}){
-  return new Promise(resolve=>{
+  return showDisplay({term,signal,className:'music-tui',title:'music / radio',label:'Music radio',hints:['Space play/pause','n discover','h/← l/→ seek','j/↓ k/↑ volume','f load','Esc/q quit']},(frame,finish)=>{
     const tracks=flattenMusic(config),station=createRadioStation(tracks,hasSource);
-    const screen=el('section','tui-screen music-tui');screen.tabIndex=0;
-    const header=el('div','coursework-tui-header music-header','music / radio');
-    const stage=el('div','music-stage'),player=el('section','music-player');
+    const stage=frame.content,player=el('section','music-player');stage.classList.add('music-stage');
     const artwork=el('div','music-artwork');
     const cover=el('img','music-cover');cover.hidden=true;cover.alt='';
     cover.decoding='async';cover.fetchPriority='high';
@@ -47,10 +45,7 @@ export function showMusic({term,config,files,signal}){
     const audio=el('audio');audio.preload='metadata';audio.hidden=true;
     details.append(status,title,artist,album,timeline,controls,audio);
     player.append(artwork,details);stage.append(player);
-    const footer=createStatusBar(['Space play/pause','n discover','h/← l/→ seek','j/↓ k/↑ volume','f load','Esc/q quit']);
-    screen.append(header,stage,footer);
-
-    let current=-1,objectUrl='',attachedIndex=-1,playingError=false,finished=false,release;
+    let current=-1,objectUrl='',attachedIndex=-1,playingError=false,finished=false;
     const preloadedCovers=new Map();
     function preloadCovers(){
       // Warm the browser cache once per distinct album, not once per track.
@@ -61,7 +56,7 @@ export function showMusic({term,config,files,signal}){
         preloadedCovers.set(src,image);image.src=src;
       }
     }
-    function focus(){screen.focus({preventScroll:true});}
+    function focus(){frame.focus();}
     function control(text,label,action){
       const button=el('button','music-key',text);button.type='button';button.setAttribute('aria-label',label);
       button.addEventListener('click',()=>{action();focus();});return button;
@@ -119,13 +114,11 @@ export function showMusic({term,config,files,signal}){
     });
     for(const type of ['loadedmetadata','durationchange','timeupdate','pause','play','error','volumechange'])audio.addEventListener(type,render);
     audio.addEventListener('ended',()=>nextTrack(true,true));
-    function finish(){
-      if(finished)return;finished=true;
-      document.removeEventListener('keydown',onKey,true);signal?.removeEventListener('abort',finish);
-      unload();preloadedCovers.clear();release();resolve();
+    function dispose(){
+      finished=true;unload();preloadedCovers.clear();
     }
     function onKey(event){
-      if(event.defaultPrevented||event.metaKey||event.altKey||event.isComposing||!term.frame.contains(document.activeElement))return;
+      if(event.defaultPrevented||event.metaKey||event.altKey||event.isComposing||event.target.closest?.('[role="scrollbar"]'))return;
       const action=event.ctrlKey?(event.key.toLowerCase()==='c'?'quit':null):musicAction(event.key,event.code);
       if(!action)return;
       if(action==='toggle'&&event.target.closest?.('button'))return;
@@ -139,8 +132,7 @@ export function showMusic({term,config,files,signal}){
       else if(action==='next')nextTrack(true);
       else if(action==='file')chooseFile();
     }
-    release=term.takeOver(screen);nextTrack(true,true);preloadCovers();
-    document.addEventListener('keydown',onKey,true);signal?.addEventListener('abort',finish,{once:true});
+    return {onKey,dispose,onMount(){nextTrack(true,true);preloadCovers();}};
   });
 }
 

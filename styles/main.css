@@ -58,23 +58,9 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
 .terminal-scrollbar::before { content: ''; position: absolute; top: 0; bottom: 0; left: 7px; width: 1px; background: repeating-linear-gradient(to bottom, #596966 0 4px, transparent 4px 6px); opacity: .65; }
 .terminal-thumb { position: absolute; left: 6px; width: 3px; min-height: 10px; background: repeating-linear-gradient(to bottom, #a3b5b0 0 7px, transparent 7px 8px); }
 .terminal-scrollbar:focus-visible { outline: 1px dashed var(--accent); }
-.reader-pane { position: relative; height: 100%; min-height: 0; min-width: 0; outline: none; }
+.terminal-scrollbar[hidden], .terminal-frame.display-active > .terminal-scrollbar { display: none; }
 .split-page { display: block; width: 100%; height: 100%; border: 0; }
 .split-page.crt-ready { animation: crt-reveal 400ms steps(32,end); }
-.reader-pane.reader-active { display: flex; flex-direction: column; }
-.reader-active .split-page { flex: 1 1 0; height: auto; min-height: 0; }
-.reader-bottom {
-  position: absolute; z-index: 2; left: 50%; bottom: calc(var(--statusbar-height) + 7px);
-  transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px);
-  border: 1px solid var(--accent); color: var(--terminal); background: var(--accent);
-  font: 700 13px/1.2 var(--mono); padding: 5px 9px; cursor: pointer; white-space: nowrap;
-}
-.reader-bottom[hidden] { display: none; }
-.reader-bottom:hover,.reader-bottom:focus-visible { color: var(--terminal); background: var(--fg); border-color: var(--fg); }
-.reader-bottom:focus-visible { outline: 1px dashed var(--accent); outline-offset: 2px; }
-.reader-close { font: inherit; line-height: 1.1; color: inherit; background: transparent; padding: .18em .65ch; border: 1px solid currentColor; cursor: pointer; white-space: nowrap; }
-.reader-link { color: inherit; white-space: nowrap; }
-.reader-close:hover,.reader-close:focus-visible { color: var(--status-bg); background: var(--status-fg); outline: none; }
 .line, .output, pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dim { color: var(--muted); }
 .accent, .prompt-user { color: var(--accent); }
@@ -138,13 +124,26 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 }
 @media (prefers-reduced-motion: reduce) { .shell-input:focus:placeholder-shown + .cursor, .workspace.ready, .split-page.crt-ready, .workspace.ready::after { animation: none; } }
 
-/* Alternate terminal screen, with a single ranger-style reverse-video list. */
+/* Shared display frame: coursework, radio, biography, and embedded readers. */
 .terminal.tui-active { padding: 0; overflow: hidden; }
-.terminal.tui-active > :not(.tui-screen) { display: none; }
-.tui-screen { height: 100%; min-height: 0; display: flex; flex-direction: column; outline: none; padding-top: max(15px, env(safe-area-inset-top)); }
-.tui-screen > :not(.tui-statusbar) { margin-inline: var(--terminal-pad-x); }
-.coursework-tui-header { flex: none; color: var(--accent); font-weight: 700; padding-bottom: .5em; border-bottom: 1px solid var(--line); margin-bottom: .5em; }
-.coursework-tui-list { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; outline: none; }
+.terminal.tui-active > :not(.display-frame) { display: none; }
+.display-frame { position: relative; height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: none; padding-top: max(15px, env(safe-area-inset-top)); }
+.display-header { flex: none; color: var(--accent); font-weight: 700; padding-bottom: .5em; border-bottom: 1px solid var(--line); margin: 0 var(--terminal-pad-x,21px) .5em; }
+.display-body { flex: 1; position: relative; min-width: 0; min-height: 0; }
+.display-viewport { height: 100%; min-width: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.display-viewport::-webkit-scrollbar { display: none; }
+.display-content { min-height: 100%; min-width: 0; padding: 0 var(--terminal-pad-x,21px) .65em; outline: none; }
+.display-body > .terminal-scrollbar { z-index: 2; }
+.display-frame.display-embedded { padding-top: 0; }
+.display-embedded .display-viewport { overflow: hidden; margin-inline-end: 17px; }
+.display-embedded .display-content { height: 100%; min-height: 0; padding: 0; }
+.display-jump { position: absolute; z-index: 3; left: 50%; bottom: 7px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); border: 1px solid var(--accent); color: var(--terminal); background: var(--accent); font: 700 13px/1.2 var(--mono); padding: 5px 9px; cursor: pointer; white-space: nowrap; }
+.display-jump[hidden] { display: none; }
+.display-jump:hover,.display-jump:focus-visible { color: var(--terminal); background: var(--fg); border-color: var(--fg); }
+.display-jump:focus-visible { outline: 1px dashed var(--accent); outline-offset: 2px; }
+.display-close { font: inherit; line-height: 1.1; color: inherit; background: transparent; padding: .18em .65ch; border: 1px solid currentColor; cursor: pointer; white-space: nowrap; }
+.display-link { color: inherit; white-space: nowrap; }
+.display-close:hover,.display-close:focus-visible { color: var(--status-bg); background: var(--status-fg); outline: none; }
 .coursework-tui-row { display: flex; gap: .75ch; align-items: baseline; justify-content: space-between; line-height: 1.55; padding: 0 .6ch; cursor: pointer; }
 .coursework-tui-name { min-width: 0; overflow-wrap: anywhere; }
 .coursework-tui-marker { flex: none; }
@@ -162,7 +161,7 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .tui-statusbar-hint { flex: none; white-space: nowrap; }
 .tui-statusbar-actions { flex: none; display: flex; align-items: center; gap: 1ch; white-space: nowrap; }
 
-.music-stage { flex: 1; display: grid; align-items: safe center; justify-items: center; padding: 1.5em 0; min-height: 0; overflow: auto; }
+.music-stage { display: grid; align-items: safe center; justify-items: center; padding-block: 1.5em; }
 .music-player { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2em; width: min(100%, 78ch); }
 .music-artwork { position: relative; flex: 0 0 min(100%, 17em); aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--line); background: var(--desktop); overflow: hidden; }
 .music-cover { width: 100%; height: 100%; object-fit: contain; }
@@ -185,7 +184,6 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .startup-error .cmd { color: var(--fg, #e6e6e6); }
 
 /* Biography: one responsive terminal layout, no image request or extra chrome. */
-.bio-stage { flex: 1; min-height: 0; overflow: auto; }
 .bio-layout { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; margin: .75rem 0; max-width: 78ch; }
 .bio-info { flex: 1 1 28ch; min-width: 0; max-width: 56ch; overflow-wrap: anywhere; }
 .bio-name { color: var(--accent); font-size: 1.3em; font-weight: 700; margin-bottom: .7em; }
@@ -205,7 +203,7 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .mux-pane .music-stage { padding-block: clamp(.4em, 2cqh, 1.5em); }
 @container (max-height: 420px) {
   .terminal { padding-block: 9px; }
-  .tui-screen { padding-top: 8px; }
+  .display-frame { padding-top: 8px; }
   .bio-layout { margin-block: .35rem; gap: .75rem; }
   .music-track-title { font-size: 1.3em; }
   .music-timeline { margin: .5em 0 .25em; }

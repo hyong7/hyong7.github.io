@@ -9,7 +9,8 @@ import {loadConfig} from '../shell/config.js';
 import {runStartup,runStartupLayout} from '../shell/main.js';
 import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
-import {readerAction,readerHints,canJumpToBottom,goToBottom,readerPageUrl} from '../wm/reader.js';
+import {readerAction,readerHints,readerPageUrl} from '../wm/reader.js';
+import {canJumpToBottom,goToBottom} from '../term/display.js';
 import {createPrefix,shouldExitOnEscape} from '../wm/tmux.js';
 import {createRadioQueue,createRadioStation,flattenMusic,formatTime,musicAction} from '../shell/music.js';
 

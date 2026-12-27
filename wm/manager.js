@@ -131,19 +131,20 @@ export function createWorkspace(root,term) {
     if(!isVisible(token))return Promise.resolve('');
     token.reader?.finish();
     return new Promise((resolve,reject)=>{
-      const pane=el('section','reader-pane');pane.tabIndex=-1;
-      const reader={pane,finish};let unmount,finished=false;
+        const reader={pane:null,finish};let unmount,finished=false;
       function finish(){
-        if(finished)return;finished=true;unmount?.();pane.remove();
+          if(finished)return;finished=true;unmount?.();reader.pane?.remove();
         if(token.reader===reader){token.reader=null;if(token.term)token.term.frame.hidden=false;}
         if(isActive(token))focusWindow(token);
         resolve('');
       }
-      token.reader=reader;if(token.term)token.term.frame.hidden=true;token.element.append(pane);
+        token.reader=reader;
       try{
-        unmount=mountReader(pane,target,finish,event=>onPrefix(event,token));
+          const view=mountReader(target,finish,event=>onPrefix(event,token));
+          reader.pane=view.element;unmount=view.dispose;
+          if(token.term)token.term.frame.hidden=true;token.element.append(reader.pane);
         focusWindow(token);
-      }catch(error){finished=true;pane.remove();token.reader=null;if(token.term)token.term.frame.hidden=false;if(isActive(token))focusWindow(token);reject(error);}
+        }catch(error){finished=true;unmount?.();reader.pane?.remove();token.reader=null;if(token.term)token.term.frame.hidden=false;if(isActive(token))focusWindow(token);reject(error);}
     });
   }
   function reveal(){
