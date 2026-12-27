@@ -30,9 +30,17 @@ export function createDisplayFrame({className='',title,label,hints=[],onClose,ex
     const close=el('button','display-close','Close');close.type='button';close.addEventListener('click',onClose);actions.push(close);
   }
   const footer=createStatusBar(hints,actions);
+  const notice=el('div','display-notification');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.setAttribute('aria-atomic','true');
   if(header)element.append(header);
-  body.append(viewport,scrollbar,jump);element.append(body,footer);
-  let root=null,focusTarget=element;
+  body.append(viewport,scrollbar,jump);element.append(body,footer,notice);
+  let root=null,focusTarget=element,noticeTimer,disposed=false;
+  function notify(message,{error=false,duration=2400}={}){
+    if(disposed)return;
+    clearTimeout(noticeTimer);notice.classList.toggle('display-notification-error',error);
+    notice.textContent=message;
+    noticeTimer=setTimeout(()=>{notice.textContent='';},duration);
+  }
+  function dispose(){disposed=true;clearTimeout(noticeTimer);notice.textContent='';controller.dispose();}
   const controller=attachScrollbar({scrollbar,scrollThumb,onSync:target=>{root=target;jump.hidden=!canJumpToBottom(target);}});
   function focus(){focusTarget.focus({preventScroll:true});}
   function setFocusTarget(target){focusTarget=target||element;}
@@ -43,7 +51,7 @@ export function createDisplayFrame({className='',title,label,hints=[],onClose,ex
   jump.addEventListener('click',()=>{if(goToBottom(root)){controller.syncScroll();focus();}});
   if(!embedded)controller.bind(viewport,{observe:[content]});
   return {element,header,body,viewport,content,footer,jump,scrollbar,focus,setFocusTarget,handleCloseKey,
-    bindScroll:controller.bind,syncScroll:controller.syncScroll,dispose:controller.dispose};
+    bindScroll:controller.bind,syncScroll:controller.syncScroll,notify,dispose};
 }
 
 // Every shell display has the same alternate-screen lifetime and Escape/Close
