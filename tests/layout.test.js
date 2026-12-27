@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {createPaneLayout} from '../wm/layout.js';
 import {createWorkspace} from '../wm/manager.js';
 import {createDisplayFrame,showDisplay} from '../term/display.js';
+import {mountReader} from '../wm/reader.js';
+import {createSakuraField} from '../term/sakura.js';
 
 test('two-level layout is horizontal first and vertical per column, maximum four panes',()=>{
   const layout=createPaneLayout('neofetch');
@@ -106,6 +108,35 @@ test('display notifications clear automatically and replace prior notices',async
     assert.equal(notice.textContent,'Second');assert.equal(notice.classList.contains('display-notification-error'),true);
     await new Promise(resolve=>setTimeout(resolve,25));assert.equal(notice.textContent,'');
   }finally{frame?.dispose();globalThis.document=oldDocument;}
+});
+
+test('reader waits for the target document before revealing and does not restart on later loads',()=>{
+  const oldDocument=globalThis.document,oldWindow=globalThis.window;
+  globalThis.document={createElement:tag=>new Node(tag),activeElement:null};
+  globalThis.window={location:{href:'https://example.test/'}};
+  let reader;
+  try{
+    reader=mountReader({name:'assignment',url:'https://example.test/assignment.html'},()=>{});
+    const page=reader.element.children[0].children[0].children[0].children[0];
+    assert.equal(page.tag,'iframe');assert.equal(page.attributes['aria-busy'],'true');
+    assert.equal(page.classList.contains('crt-ready'),false);
+    page.contentDocument={URL:'about:blank'};page.emit('load');
+    assert.equal(page.classList.contains('crt-ready'),false);
+    page.contentDocument={URL:'https://example.test/assignment.html'};page.emit('load');
+    assert.equal(page.classList.contains('crt-ready'),true);assert.equal(page.attributes['aria-busy'],'false');
+    let removed=false;const remove=page.classList.remove;page.classList.remove=(...args)=>{if(args.includes('crt-ready'))removed=true;return remove(...args);};
+    page.emit('load');assert.equal(removed,false);assert.equal(page.classList.contains('crt-ready'),true);
+  }finally{reader?.dispose();globalThis.document=oldDocument;globalThis.window=oldWindow;}
+});
+
+test('sakura is a decorative, self-contained field without interactive controls',()=>{
+  const oldDocument=globalThis.document;globalThis.document={createElement:tag=>new Node(tag),activeElement:null};
+  try{
+    const field=createSakuraField();assert.equal(field.className,'bio-sakura');
+    assert.equal(field.attributes['aria-hidden'],'true');assert.equal(field.children.length,16);
+    for(const petal of field.children){assert.equal(petal.className,'bio-petal');assert.equal(petal.tag,'span');}
+    assert.equal(createSakuraField(3).children.length,3);
+  }finally{globalThis.document=oldDocument;}
 });
 
 test('foreground template unmounts once via Escape, Close or abort',async()=>{

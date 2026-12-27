@@ -59,8 +59,8 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
 .terminal-thumb { position: absolute; left: 6px; width: 3px; min-height: 10px; background: repeating-linear-gradient(to bottom, #a3b5b0 0 7px, transparent 7px 8px); }
 .terminal-scrollbar:focus-visible { outline: 1px dashed var(--accent); }
 .terminal-scrollbar[hidden], .terminal-frame.display-active > .terminal-scrollbar { display: none; }
-.split-page { display: block; width: 100%; height: 100%; border: 0; }
-.split-page.crt-ready { animation: crt-reveal 400ms steps(32,end); }
+.split-page { display: block; width: 100%; height: 100%; border: 0; visibility: hidden; clip-path: inset(0 0 100% 0); }
+.split-page.crt-ready { visibility: visible; clip-path: inset(0); animation: crt-reveal 400ms steps(32,end) both; }
 .line, .output, pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dim { color: var(--muted); }
 .accent, .prompt-user { color: var(--accent); }
@@ -212,7 +212,23 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .startup-error h1 { color: var(--accent, #acd2cc); font-size: 1.2em; margin: 0 0 .75em; }
 .startup-error .cmd { color: var(--fg, #e6e6e6); }
 
-/* Biography: one responsive terminal layout, no image request or extra chrome. */
+/* Sakura field is an isolated, noninteractive background inside the viewport. */
+.bio-screen .display-viewport { position: relative; z-index: 1; }
+.bio-sakura { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bio-petal { position: absolute; top: 0; left: var(--x); width: var(--size); height: calc(var(--size) * .68); opacity: 0; background: linear-gradient(135deg, #ffdadf, #d980a8); border-radius: 70% 32% 65% 40%; clip-path: polygon(0 30%,18% 9%,36% 0,50% 14%,66% 0,85% 15%,100% 38%,89% 65%,71% 87%,50% 100%,28% 85%,9% 61%); animation: sakura-fall var(--duration) linear var(--delay) infinite; }
+@keyframes sakura-fall {
+  0% { transform: translate(0,-20px) rotate(0deg) scale(.8); opacity: 0; }
+  10% { opacity: var(--alpha); }
+  25% { transform: translate(calc(var(--sway) * .45),25cqh) rotate(85deg) scale(1.05); }
+  50% { transform: translate(calc(var(--sway) * -.25),50cqh) rotate(170deg) scale(.85); }
+  75% { transform: translate(calc(var(--sway) * .7),75cqh) rotate(260deg) scale(1); }
+  90% { opacity: var(--alpha); }
+  100% { transform: translate(var(--sway),calc(100cqh + 20px)) rotate(380deg) scale(.75); opacity: 0; }
+}
+@container (max-width: 480px) { .bio-petal:nth-child(n+12) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bio-sakura { display: none; } }
+
+/* Biography: one responsive terminal layout, no external image request. */
 .bio-layout { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; margin: .75rem 0; max-width: 78ch; }
 .bio-info { flex: 1 1 28ch; min-width: 0; max-width: 56ch; overflow-wrap: anywhere; }
 .bio-name { color: var(--accent); font-size: 1.3em; font-weight: 700; margin-bottom: .7em; }

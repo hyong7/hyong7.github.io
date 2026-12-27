@@ -13,10 +13,6 @@
       "icon": "brain.svg"
     },
     {
-      "label": "Class",
-      "value": "2027"
-    },
-    {
       "label": "OS",
       "value": "Arch Linux",
       "icon": "arch.svg"

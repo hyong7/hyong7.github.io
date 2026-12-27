@@ -28,6 +28,7 @@ export function mountReader(target,quit,onPrefix=()=>false){
   const frame=createDisplayFrame({className:'reader-pane',label:target.name,hints:readerHints,onClose:quit,externalUrl:url,embedded:true});
   const page=el('iframe','split-page');
   page.title=target.name;
+  page.setAttribute('aria-busy','true');
 
   function onKey(event){
     if(event.defaultPrevented||onPrefix(event)||frame.handleCloseKey(event))return;
@@ -46,7 +47,9 @@ export function mountReader(target,quit,onPrefix=()=>false){
 
   let unbindDocument=()=>{};
   function bindDocument(){
-    page.classList.remove('crt-ready');void page.offsetWidth;page.classList.add('crt-ready');
+    // Ignore a bootstrap about:blank document, not the actual assignment.
+    // The iframe stays hidden but keeps its layout while resources load.
+    if(page.contentDocument?.URL==='about:blank')return;
     unbindDocument();frame.bindScroll(null);unbindDocument=()=>{};
     try{
       const doc=page.contentDocument;
@@ -63,6 +66,9 @@ export function mountReader(target,quit,onPrefix=()=>false){
         };
       }
     }catch{/* Cross-origin documents cannot be controlled; Open in tab remains available. */}
+    // A fresh reader reveals only once. Never remove and re-add this class on
+    // later iframe loads: that would flash the fully rendered page first.
+    page.classList.add('crt-ready');page.setAttribute('aria-busy','false');
   }
   page.addEventListener('load',bindDocument);
   frame.element.addEventListener('keydown',onKey,true);

@@ -69,6 +69,8 @@ test('bio replaces the profile command and remains accessible from root',async()
   assert(c.fs.exists('/bin/bio'));
   assert(!c.fs.exists('/bin/profile'));
   const doc=await c.fs.read(HOME+'/profile.md');
+  assert.equal(doc.split('\n')[0],'# Bio');
+  assert(!config.neofetch.entries.some(entry=>entry.label==='Class'));
   assert.equal((await dispatch(['bio'],c)).stdout,'');
   assert.equal((await dispatch(['/bin/bio'],c)).stdout,'');
   assert.deepEqual(c.calls,[['bio',doc],['bio',doc]]);
