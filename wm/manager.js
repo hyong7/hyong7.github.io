@@ -1,118 +1,150 @@
 import {el} from '../term/dom.js';
 import {mountReader} from './reader.js';
 import {createPrefix,shouldExitOnEscape} from './tmux.js';
+import {createPaneLayout} from './layout.js';
 
 export function createWorkspace(root,term) {
-  const {frame:terminalFrame,focus,showPrompt,syncScroll}=term;
   const workspace=el('div','workspace');workspace.id='workspace';
-  const splitPane=el('section','split-pane');splitPane.id='split-pane';
-  splitPane.setAttribute('aria-hidden','true');
-  workspace.append(terminalFrame,splitPane);root.append(workspace);
-  const prefix=createPrefix();
-  const lifetime=new AbortController();
-  const signal=lifetime.signal;
-  let activeWindow='terminal',session=null,promptTimer=0,disposed=false;
-
-  function focusWindow(name=activeWindow) {
-    if(disposed)return;
-    activeWindow=name==='side'&&session?'side':'terminal';
-    if(activeWindow==='side'){
-      if(session.reader)session.reader.pane.focus({preventScroll:true});
-      else session.term.focus();
-    }else focus();
+  const columns=[el('div','mux-column'),el('div','mux-column')];
+  workspace.append(...columns);root.append(workspace);
+  const prefix=createPrefix(),lifetime=new AbortController(),signal=lifetime.signal;
+  let disposed=false,serial=0,zoomed=null;
+  function makePane(paneTerm){
+    const element=el('section','mux-pane'),controller=new AbortController();
+    const token={id:serial++,term:paneTerm,element,controller,signal:controller.signal,reader:null};
+    element.dataset.pane=String(token.id);
+    element.setAttribute('aria-label','Terminal pane '+(token.id+1));
+    element.append(paneTerm.frame);
+    return token;
   }
-  function onPrefix(event){
-    if(!session||event.defaultPrevented)return false;
+  const initial=makePane(term),layout=createPaneLayout(initial);
+  let active=initial;
+  columns[0].append(initial.element);
+  function isCurrent(token){return !disposed&&!!layout.locate(token);}
+  function isActive(token){return isCurrent(token)&&active===token;}
+  function bindFocus(token){
+    token.term.setFocusGuard(()=>isActive(token)&&!token.reader);
+  }
+  bindFocus(initial);
+  function syncLayout(){
+    const slots=layout.snapshot(),leaves=layout.leaves();
+    workspace.classList.toggle('split',slots.every(column=>column.length>0));
+    workspace.classList.toggle('zoomed',!!zoomed);
+    workspace.style.setProperty('--pane-count',String(leaves.length));
+    workspace.style.setProperty('--column-count',String(slots.filter(column=>column.length).length));
+    slots.forEach((panes,column)=>{
+      const element=columns[column];
+      element.hidden=!panes.length||!!(zoomed&&!panes.includes(zoomed));
+      element.style.setProperty('--row-count',String(Math.max(1,panes.length)));
+      element.classList.toggle('column-split',panes.length===2);
+      for(const token of panes){
+        token.element.hidden=!!(zoomed&&zoomed!==token);
+        token.element.classList.toggle('pane-active',token===active);
+      }
+    });
+  }
+  function setActive(token){
+    if(!isCurrent(token))return false;
+    if(active!==token){prefix.reset();active=token;}
+    if(zoomed&&zoomed!==token)zoomed=null;
+    syncLayout();return true;
+  }
+  function focusWindow(token=active){
+    if(!setActive(token))return false;
+    if(token.reader)token.reader.pane.focus({preventScroll:true});
+    else token.term.focus();
+    return true;
+  }
+  function tokenAt(node){return layout.leaves().find(token=>token.element.contains(node));}
+  function toggleZoom(token=active){
+    if(!isCurrent(token)||layout.leaves().length<2)return;
+    zoomed=zoomed===token?null:token;setActive(token);focusWindow(token);
+  }
+  function onPrefix(event,token=active){
+    if(event.defaultPrevented||event.isComposing||!isCurrent(token))return false;
+    if(token!==active)setActive(token);
     const action=prefix.key(event);
     if(!action)return false;
     event.preventDefault();event.stopPropagation();
-    if(action==='close')close();
-    else if(action==='switch')focusWindow(activeWindow==='side'?'terminal':'side');
-    else if(action==='left')focusWindow('terminal');
-    else if(action==='right')focusWindow('side');
+    if(action==='close')close(token);
+    else if(action==='zoom')toggleZoom(token);
+    else if(action==='split-horizontal'||action==='split-vertical'){
+      const axis=action==='split-horizontal'?'horizontal':'vertical';
+      if(canSplit(token,axis))token.onSplit?.(axis);
+    }else if(action!=='prefix'){
+      const next=layout.neighbor(token,action);
+      if(next)focusWindow(next);
+    }
     return true;
   }
   document.addEventListener('keydown',event=>{
-    if(onPrefix(event)||!session)return;
-    const hasUpperProgram=activeWindow==='side'?(!!session.reader||session.term.isTakenOver()):term.isTakenOver();
-    if(shouldExitOnEscape(event,hasUpperProgram)){
-      event.preventDefault();event.stopPropagation();close();
+    if(onPrefix(event)||!isCurrent(active))return;
+    // Esc exits a foreground TUI/reader first; a shell pane can close only itself.
+    if(active!==initial&&layout.leaves().length>1&&shouldExitOnEscape(event,!!active.reader||active.term.isTakenOver())){
+      event.preventDefault();event.stopPropagation();close(active);
     }
   },{capture:true,signal});
-  document.addEventListener('pointerdown',event=>{
-    if(terminalFrame.contains(event.target))activeWindow='terminal';
-    else if(session&&splitPane.contains(event.target))activeWindow='side';
-  },{capture:true,signal});
-  document.addEventListener('focusin',event=>{
-    if(terminalFrame.contains(event.target))activeWindow='terminal';
-    else if(session&&splitPane.contains(event.target))activeWindow='side';
-    else focusWindow();
-  },{signal});
-  document.addEventListener('focusout',()=>queueMicrotask(()=>{
-    if(!disposed&&document.hasFocus()&&(document.activeElement===document.body||document.activeElement===document.documentElement))focusWindow();
-  }),{signal});
-  document.addEventListener('click',event=>{if(!workspace.contains(event.target))focusWindow();},{signal});
-  window.addEventListener('blur',()=>{
-    if(session&&splitPane.contains(document.activeElement))activeWindow='side';
-  },{signal});
+  document.addEventListener('pointerdown',event=>{const token=tokenAt(event.target);if(token)setActive(token);},{capture:true,signal});
+  document.addEventListener('focusin',event=>{const token=tokenAt(event.target);if(token)setActive(token);},{signal});
+  window.addEventListener('blur',()=>{const token=tokenAt(document.activeElement);if(token)setActive(token);},{signal});
   window.addEventListener('focus',()=>{
-    if(session&&splitPane.contains(document.activeElement)){activeWindow='side';return;}
-    focusWindow();
+    const token=tokenAt(document.activeElement);
+    if(token)setActive(token);else focusWindow();
   },{signal});
 
-  function isCurrent(token){return session===token;}
-  function hasPane(){return session!==null;}
-  function close(token=session){
-    if(!token||!isCurrent(token))return;
-    session=null;prefix.reset();
-    token.reader?.finish();
-    token.onClose?.();token.term.dispose();
-    workspace.classList.remove('split');
-    splitPane.setAttribute('aria-hidden','true');
-    splitPane.replaceChildren();
-    if(!disposed){
-      focusWindow('terminal');
-      clearTimeout(promptTimer);promptTimer=setTimeout(()=>{if(!session&&!disposed)showPrompt();},320);
-    }
-  }
-  function split(sideTerm,onClose){
-    close();clearTimeout(promptTimer);
-    const token={term:sideTerm,onClose,reader:null};
-    session=token;
-    splitPane.replaceChildren(sideTerm.frame);
-    splitPane.setAttribute('aria-hidden','false');
-    workspace.classList.add('split');
-    focusWindow('side');
-    setTimeout(()=>{if(isCurrent(token)){sideTerm.syncScroll();syncScroll();}},320);
+  function canSplit(token,axis){return isCurrent(token)&&!!layout.planSplit(token,axis);}
+  function split(origin,sideTerm,{axis,focus=true}={}){
+    if(!canSplit(origin,axis))throw Error('split limit reached (two levels)');
+    const token=makePane(sideTerm),placement=layout.split(origin,token,axis);
+    bindFocus(token);columns[placement.column].append(token.element);
+    if(focus)focusWindow(token);else syncLayout();
     return token;
+  }
+  function close(token=active){
+    if(!isCurrent(token))return false;
+    const removed=layout.remove(token);
+    if(!removed)return false;
+    const wasActive=active===token;
+    if(zoomed===token)zoomed=null;
+    // Remove identity before any asynchronous reader/program completion can run.
+    if(wasActive)active=removed.next;
+    prefix.reset();token.reader?.finish();token.controller.abort();token.term.dispose();token.element.remove();
+    syncLayout();if(wasActive)focusWindow(active);
+    return true;
   }
   function read(token,target){
     if(!isCurrent(token))return Promise.resolve('');
     token.reader?.finish();
-    return new Promise(resolve=>{
+    return new Promise((resolve,reject)=>{
       const pane=el('section','reader-pane');pane.tabIndex=-1;
-      token.term.frame.hidden=true;splitPane.append(pane);
-      let unmount,finished=false;
+      const reader={pane,finish};let unmount,finished=false;
       function finish(){
-        if(finished)return;finished=true;
-        unmount?.();pane.remove();token.reader=null;token.term.frame.hidden=false;
-        if(isCurrent(token))focusWindow('side');
+        if(finished)return;finished=true;unmount?.();pane.remove();
+        if(token.reader===reader){token.reader=null;token.term.frame.hidden=false;}
+        if(isActive(token))focusWindow(token);
         resolve('');
       }
-      token.reader={pane,finish};
-      unmount=mountReader(pane,target,finish,onPrefix);
-      pane.addEventListener('click',event=>{if(event.target===pane||event.target.closest('.reader-footer'))focusWindow('side');});
-      focusWindow('side');
+      token.reader=reader;token.term.frame.hidden=true;token.element.append(pane);
+      try{
+        unmount=mountReader(pane,target,finish,event=>onPrefix(event,token));
+        focusWindow(token);
+      }catch(error){finished=true;pane.remove();token.reader=null;token.term.frame.hidden=false;if(isActive(token))focusWindow(token);reject(error);}
     });
   }
   function reveal(){
     if(disposed||workspace.classList.contains('ready'))return;
-    workspace.classList.add('ready');syncScroll();focusWindow('terminal');
+    workspace.classList.add('ready');
+    for(const token of layout.leaves())token.term.syncScroll();
+    focusWindow(initial);
   }
   function dispose(){
     if(disposed)return;
-    disposed=true;lifetime.abort();clearTimeout(promptTimer);close();
-    term.dispose();workspace.remove();
+    disposed=true;lifetime.abort();prefix.reset();
+    for(const token of layout.leaves()){
+      token.reader?.finish();token.controller.abort();token.term.dispose();
+    }
+    workspace.remove();
   }
-  return {focusWindow,split,read,close,hasPane,isCurrent,reveal,dispose};
+  syncLayout();
+  return {initial,isCurrent,isActive,canSplit,focusWindow,split,read,close,reveal,dispose};
 }

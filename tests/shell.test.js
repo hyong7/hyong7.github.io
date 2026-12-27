@@ -6,7 +6,7 @@ import {FileSystem, PATH} from '../shell/fs.js';
 import {commands,commandList,dispatch} from '../shell/registry.js';
 import {parse} from '../shell/parser.js';
 import {loadConfig} from '../shell/config.js';
-import {runStartup} from '../shell/main.js';
+import {runStartup,runStartupLayout} from '../shell/main.js';
 import {buildCourses,isOpenAccess} from '../shell/coursework.js';
 import {pickerAction,normalizePickerKey} from '../term/coursework.js';
 import {readerAction,readerHints,canJumpToBottom,goToBottom,readerPageUrl} from '../wm/reader.js';
@@ -22,7 +22,7 @@ async function context(cwd=HOME){
   const courses=buildCourses(config.coursework,await fs.loadDocuments());
   const assignments=courses.flatMap(course=>course.assignments);
   const calls=[];
-  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,music:config.music,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},tmux(command){calls.push(['tmux',command]);return '';},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},bio(document){calls.push(['bio',document]);},music(){calls.push('music');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
+  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,music:config.music,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},tmux(command,axis){calls.push(['tmux',command,axis]);return '';},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},bio(document){calls.push(['bio',document]);},music(){calls.push('music');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
 }
 test('each command has an independent module; builtins are not fake executables',async()=>{
   const c=await context();
@@ -256,13 +256,16 @@ test('radio rotates every eligible track once and avoids a repeat across cycles'
   assert.equal(next([],6),undefined);
 });
 
-test('startup runs neofetch then opens music in a command-driven tmux pane',async()=>{
-  const c=await context();
-  await runStartup(config.shell.startup,async raw=>{
-    const [argv]=parse(raw);
-    assert.equal((await dispatch(argv,c)).code,0);
+test('startup allocates left neofetch, right-top bio and right-bottom music without waiting for music to exit',async()=>{
+  const calls=[],sessions=[];
+  const makeSession=id=>({id,async run(raw,options){calls.push([id,raw,options.initial]);if(raw==='music')await new Promise(()=>{});}});
+  const main=makeSession(0);sessions.push(main);
+  const actual=await runStartupLayout(config.shell,main,parent=>{
+    calls.push(['split',parent.id]);
+    const child=makeSession(sessions.length);sessions.push(child);return child;
   });
-  assert.deepEqual(c.calls,['neofetch',['tmux','music']]);
+  assert.deepEqual(actual,sessions);
+  assert.deepEqual(calls,[[0,'neofetch',true],['split',0],['split',1],[1,'bio',true],[2,'music',true]]);
   const legacy=[];
   await runStartup('neofetch',async raw=>legacy.push(raw));
   assert.deepEqual(legacy,['neofetch']);
@@ -275,7 +278,10 @@ test('tmux dispatches a quoted command, or starts an interactive shell',async()=
   assert.equal((await dispatch(['tmux'],c)).code,0);
   const [[...argv]]=parse('tmux -c "open assignment-01"');
   assert.equal((await dispatch(argv,c)).code,0);
-  assert.deepEqual(c.calls,[['tmux',undefined],['tmux','open assignment-01']]);
+  assert.equal((await dispatch(['tmux','-h'],c)).code,0);
+  assert.equal((await dispatch(['tmux','-v','-c','bio'],c)).code,0);
+  assert.deepEqual(c.calls,[['tmux',undefined,undefined],['tmux','open assignment-01',undefined],['tmux',undefined,'horizontal'],['tmux','bio','vertical']]);
+  assert.equal((await dispatch(['tmux','-h','-v'],c)).code,2);
   assert.equal((await dispatch(['tmux','-c'],c)).code,2);
   assert.equal((await dispatch(['tmux','-c',''],c)).code,2);
   assert.equal((await dispatch(['tmux','foo'],c)).code,2);
@@ -303,6 +309,13 @@ test('tmux prefix closes or switches panes without stealing ordinary keys',()=>{
   assert.equal(prefix.key({key:'ArrowLeft'}),'left');
   assert.equal(prefix.key({key:'b',ctrlKey:true}),'prefix');
   prefix.reset();assert.equal(prefix.key({key:'x'}),null);
+  for(const [key,action] of [['ArrowUp','up'],['ArrowDown','down'],['z','zoom'],['%','split-horizontal'],['"','split-vertical']]){
+    assert.equal(prefix.key({key:'b',ctrlKey:true}),'prefix');
+    assert.equal(prefix.key({key}),action);
+  }
+  let now=100;const timed=createPrefix(()=>now);
+  timed.key({key:'b',ctrlKey:true});now+=2100;
+  assert.equal(timed.key({key:'x'}),null);
 });
 
 test('tmux Esc falls back to pane exit only at shell level',()=>{

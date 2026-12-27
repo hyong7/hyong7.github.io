@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createPaneLayout} from '../wm/layout.js';
+import {createWorkspace} from '../wm/manager.js';
+
+test('two-level layout is horizontal first and vertical per column, maximum four panes',()=>{
+  const layout=createPaneLayout('neofetch');
+  assert.deepEqual(layout.planSplit('neofetch'),{column:1,row:0,axis:'horizontal'});
+  assert.equal(layout.planSplit('neofetch','vertical'),null);
+  layout.split('neofetch','bio','horizontal');
+  layout.split('bio','music','vertical');
+  assert.deepEqual(layout.snapshot(),[['neofetch'],['bio','music']]);
+  assert.equal(layout.planSplit('bio'),null);
+  layout.split('neofetch','reader');
+  assert.deepEqual(layout.snapshot(),[['neofetch','reader'],['bio','music']]);
+  assert.equal(layout.leaves().every(pane=>layout.planSplit(pane)===null),true);
+  assert.throws(()=>layout.split('reader','fifth'),/split limit/);
+  assert.throws(()=>layout.split('reader','bio'),/already exists/);
+  assert.equal(layout.neighbor('reader','right'),'music');
+  assert.equal(layout.neighbor('music','up'),'bio');
+  assert.equal(layout.neighbor('bio','left'),'neofetch');
+  assert.equal(layout.neighbor('music','switch'),'neofetch');
+});
+
+test('closing leaves collapses space without moving surviving columns; missing column may be recreated',()=>{
+  const layout=createPaneLayout('a');layout.split('a','b');layout.split('b','c');layout.split('a','d');
+  assert.deepEqual(layout.remove('a'),{column:0,next:'d'});
+  assert.deepEqual(layout.remove('d'),{column:0,next:'b'});
+  assert.deepEqual(layout.snapshot(),[[],['b','c']]);
+  assert.deepEqual(layout.planSplit('c'),{column:0,row:0,axis:'horizontal'});
+  layout.split('c','e');
+  assert.deepEqual(layout.snapshot(),[['e'],['b','c']]);
+  assert.equal(layout.remove('a'),null);
+  layout.remove('b');layout.remove('c');
+  assert.equal(layout.remove('e'),null);
+  assert.deepEqual(layout.leaves(),['e']);
+});
+
+// Lightweight DOM fixture: exercise the manager's real identity, reader and
+// lifecycle code without taking a dependency on a browser or DOM framework.
+class Node {
+  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.hidden=false;this.style={setProperty(){}};this.attributes={};
+    const classes=new Set();this.classList={add:(...v)=>v.forEach(x=>classes.add(x)),remove:(...v)=>v.forEach(x=>classes.delete(x)),contains:x=>classes.has(x),toggle:(x,on)=>{if(on)classes.add(x);else classes.delete(x);}};}
+  append(...children){for(const node of children){node.remove?.();this.children.push(node);node.parent=this;}}
+  replaceChildren(...children){for(const child of this.children)child.parent=null;this.children=[];this.append(...children);}
+  remove(){if(this.parent){const p=this.parent;p.children.splice(p.children.indexOf(this),1);this.parent=null;}}
+  contains(node){return this===node||this.children.some(child=>child.contains?.(node));}
+  setAttribute(k,v){this.attributes[k]=v;}
+  addEventListener(){}
+  removeEventListener(){}
+  focus(){document.activeElement=this;}
+}
+function fakeTerm(){
+  let guard=()=>true,disposed=0;
+  const frame=new Node('frame'),terminal=new Node('terminal');frame.append(terminal);
+  return {frame,terminal,setFocusGuard(fn){guard=fn;},focus(){if(guard())terminal.focus();},isTakenOver(){return false;},syncScroll(){},dispose(){disposed++;},get disposed(){return disposed;}};
+}
+test('manager keeps siblings mounted, restores in-place reader and aborts only the closed leaf',async()=>{
+  const oldDocument=globalThis.document,oldWindow=globalThis.window;
+  globalThis.document={createElement:tag=>new Node(tag),addEventListener(){},activeElement:null};
+  globalThis.window={location:{href:'https://example.test/'},addEventListener(){}};
+  let wm;
+  try{
+    const root=new Node('root'),a=fakeTerm(),b=fakeTerm(),c=fakeTerm(),d=fakeTerm();
+    wm=createWorkspace(root,a);
+    const one=wm.initial,two=wm.split(one,b),three=wm.split(two,c),four=wm.split(one,d);
+    const parents=[one,two,three,four].map(x=>x.element.parent);
+    const target={name:'assignment',url:'https://example.test/assignment.html'};
+    assert.equal(wm.canSplit(two),false);
+    const pending=wm.read(two,target);
+    assert.equal(two.term.frame.hidden,true);
+    assert.equal(two.reader.pane.parent,two.element);
+    assert.equal(wm.isActive(two),true);
+    assert.equal(wm.close(four),true);
+    assert.equal(four.signal.aborted,true);
+    assert.equal(two.signal.aborted,false);
+    assert.equal(three.term.disposed,0);
+    assert.equal(two.element.parent,parents[1]);
+    assert.equal(three.element.parent,parents[2]);
+    assert.equal(wm.isActive(two),true);
+    two.reader.finish();await pending;
+    assert.equal(two.reader,null);assert.equal(two.term.frame.hidden,false);
+    const pending2=wm.read(three,target);
+    assert.equal(wm.close(three),true);await pending2;
+    assert.equal(three.signal.aborted,true);
+    assert.equal(wm.isCurrent(three),false);
+    assert.equal(wm.close(three),false);
+    assert.equal(wm.isCurrent(two),true);
+    assert.equal(wm.close(two),true);
+    assert.equal(wm.close(one),false);
+    assert.equal(a.disposed,0);
+    wm.dispose();assert.equal(a.disposed,1);assert.equal(b.disposed,1);assert.equal(c.disposed,1);assert.equal(d.disposed,1);
+  }finally{wm?.dispose();globalThis.document=oldDocument;globalThis.window=oldWindow;}
+});

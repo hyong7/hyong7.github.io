@@ -6,8 +6,8 @@ cd [-LP] [DIRECTORY]             Change working directory
 pwd [-LP]                       Print working directory
 tree [-ad] [-L N] [DIR]          List directory tree
 cat [-nbsET] [FILE...]           Concatenate files
-open [ASSIGNMENT|URL]            Open a page in a tmux pane
-tmux [-c SHELL-COMMAND]          Split; Esc/Ctrl-b x close, Ctrl-b o switch
+open [ASSIGNMENT|URL]            Open beside current pane or in-place
+tmux [-h|-v] [-c COMMAND]        Split up to two levels
 music                           Open the terminal music player
 wc [-lwmcL] [FILE...]            Count input
 grep [-invcFExwHhq] PATTERN     Search matching lines
@@ -21,3 +21,4 @@ help [COMMAND]                  Show command help
 test EXPRESSION                 Evaluate a condition
 
 Tab completes commands and files. ↑/↓ recalls history. Ctrl-L clears.
+Ctrl-b: o/arrow keys switch panes; x closes; z zooms; % / " split.

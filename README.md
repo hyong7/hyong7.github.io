@@ -26,16 +26,11 @@ commands to `/bin` and documents to `/home/yung`; `cd` or `cd ~` returns home.
 `cd`, `help`, and `history` are shell builtins. The shell supports pipes,
 quoted arguments, environment variable expansion, and GNU-style option
 parsing. It is a browser shell implementing a subset of GNU/POSIX behavior,
-not GNU Coreutils itself. `open ASSIGNMENT` (or `open URL`) displays a page in
-the split pane, and bare `open` toggles the pane. Bare `test` is an alias
-for that toggle; `test EXPRESSION` evaluates a condition. `tmux` opens an
-interactive second shell with its own history and directory cursor inherited from the already-mounted filesystem; `tmux -c "open assignment-01"` launches a command
-in its own pane, which closes when the command exits. The coursework picker
-uses the same command. Press `Esc` in a shell pane or `Ctrl-b` then `x` to
-close the second pane. `Ctrl-b` then `o` switches focus. This is a two-pane, browser-based tmux-style
-implementation rather than the native tmux server.
+not GNU Coreutils itself. `open ASSIGNMENT` (or `open URL`) opens a reader in a new subdivision of the active pane when possible. At the two-level limit it opens in that same pane and restores its shell or coursework picker upon exit. Bare `open` and `test` create an empty split; `test EXPRESSION` evaluates a condition.
 
-By default, the startup command list in `etc/shell.json` runs `neofetch` then `tmux -c music`, leaving the original terminal available. Remove the second entry to start without the music pane.
+`tmux` splits automatically: left/right at the first level, top/bottom within each column at the second (maximum four panes). `tmux -h` and `tmux -v` explicitly request the corresponding available direction. Each pane has a stable identity, its own command queue, history, inherited filesystem cursor and resource lifetime. `tmux -c "open assignment-01"` launches a transient command in its own pane. Ctrl-b then o or an arrow switches focus; x closes the focused pane; z toggles zoom; % or " splits horizontally or vertically. Esc closes a secondary shell, or exits its foreground program first. The last pane cannot close.
+
+The startup layout in `etc/shell.json` runs `neofetch` in the original left pane and opens persistent right-top `bio` and right-bottom `music` panes. `startupPanes` declares a parent index (`from`) and command for each new pane; ordinary startup commands are still supported. Closing a pane expands neighboring panes without moving their DOM or reloading their readers.
 
 `music` opens a random radio player. `etc/music.json` contains the track pool and
 album art; `n` discovers another random track in the entire catalog, including unlinked tracks.
@@ -43,7 +38,7 @@ Automatic playback rotates only among tracks with linked audio, so discovering a
 `f` to attach a local audio file to the current track for the browser session,
 or configure an authorized `src` under `assets/music/`. No audio is bundled.
 
-On narrow screens the split uses a vertical layout; the reader retains its keyboard controls for same-origin pages and offers an explicit open-in-tab fallback for external pages. Tux animation is mounted per terminal, suspended offscreen or under reduced-motion preferences, and disposed with its scrollback.
+On narrow screens the pane order becomes a vertical stack; zoom a pane for more room. A one-shot CRT scan reveals the workspace and newly loaded readers (disabled with reduced-motion preferences); the reader retains its keyboard controls for same-origin pages and offers an explicit open-in-tab fallback for external pages. Tux animation is mounted per terminal, suspended offscreen or under reduced-motion preferences, and disposed with its scrollback.
 
 Run `npm test` to exercise the shell, radio policy, renderer lifecycle and MLP without a browser. The Pages workflow regenerates the content index and runs these tests before deployment; pull requests run tests without publishing.
 

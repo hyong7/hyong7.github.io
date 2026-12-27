@@ -9,60 +9,72 @@ import {browseCoursework} from '../term/coursework.js';
 import {createTerminal} from '../term/view.js';
 import {showMusic} from '../term/music.js';
 
-const quote=value=>"'"+String(value).replace(/'/g,"'\\''")+"'";
-
-// Run startup commands through the normal shell queue, keeping legacy string
-// configuration compatible. A command-driven tmux pane returns immediately
-// while its foreground music process remains active in that pane.
 export async function runStartup(startup,run){
-  const commands=Array.isArray(startup)?startup:[startup];
-  for(const command of commands){
-    if(typeof command==='string'&&command.trim())await run(command);
+  const list=Array.isArray(startup)?startup:[startup];
+  for(const command of list)if(typeof command==='string'&&command.trim())await run(command);
+}
+
+// Allocate stable startup panes first. A long-running foreground program
+// (music) must never block the creation or reveal of the other panes.
+export async function runStartupLayout(shell,main,spawn,onError=()=>{}){
+  await runStartup(shell.startup,command=>main.run(command,{initial:true}));
+  const sessions=[main],entries=shell.startupPanes||[];
+  for(const entry of entries){
+    const parent=sessions[entry.from];
+    if(!parent||typeof entry.command!=='string'||!entry.command.trim())throw Error('Invalid startup pane');
+    sessions.push(spawn(parent));
   }
+  entries.forEach((entry,i)=>{
+    const session=sessions[i+1];
+    void session.run(entry.command,{initial:true}).catch(error=>onError(session,error));
+  });
+  return sessions;
 }
 
 export async function startShell({config,readText,term,wm}) {
-  const {shell,theme}=config,HOME=shell.home;
-  const fs=new FileSystem(readText,commandList,HOME,shell.cwd);
+  const {shell,theme}=config,HOME=shell.home,fs=new FileSystem(readText,commandList,HOME,shell.cwd);
   for(const [path,text] of config.documents)fs.add('/'+path,text);
   let documents=[];
   const documentErrors=[];
   try{documents=await fs.loadDocuments((path,error)=>documentErrors.push(path+': '+error.message));}
   catch(error){documentErrors.push(error.message);}
-  const courses=buildCourses(config.coursework,documents);
-  const assignments=courses.flatMap(course=>course.assignments);
+  const courses=buildCourses(config.coursework,documents),assignments=courses.flatMap(course=>course.assignments);
   const musicFiles=new Map();
+  let serial=0;
 
-  // Each pane has its own cwd, history, input and foreground command queue.
-  function createSession(term,fs,token=null,signal){
-    const {terminal,scrollback,input,cwdLabel,form,showPrompt,clear,blank,print}=term;
+  // Each leaf owns its filesystem cursor, history, queue and cancellation.
+  function createSession(term,fs,token,{commandPane=false}={}){
+    const {terminal,scrollback,input,cwdLabel,form,showPrompt,clear,print}=term,signal=token.signal;
     const history=[];
     let historyIndex=0,lastStatus=0,queue=Promise.resolve();
-    const pane=token?'side':'terminal';
-    const alive=()=>!signal?.aborted;
+    const alive=()=>wm.isCurrent(token)&&!signal.aborted;
     function pathLabel(){return fs.cwd===HOME||fs.cwd.startsWith(HOME+'/')?'~'+fs.cwd.slice(HOME.length):fs.cwd;}
     function updatePrompt(){cwdLabel.textContent=pathLabel();}
     function echoPrompt(raw){term.echoPrompt(raw,pathLabel());}
     function neofetch(){term.own(renderNeofetch(scrollback,config.neofetch,theme,courses));}
-    function home(){clear();echoPrompt('neofetch');neofetch();terminal.scrollTop=0;}
-    function openCommand(target){return 'open '+quote(target.name);}
-    function startTmux(command){
-      if(token)throw Error('already inside tmux');
-      const childTerm=createTerminal(shell,'-tmux');
-      const childFs=fs.fork();
-      const controller=new AbortController();
-      const childToken=wm.split(childTerm,()=>controller.abort());
-      const child=createSession(childTerm,childFs,childToken,controller.signal);
-      // A command-driven pane owns the child process lifetime. A bare tmux
-      // stays interactive until its pane is killed with the tmux prefix.
+    function home(){clear();echoPrompt('neofetch');neofetch();}
+    function spawn({axis,focus=true,commandPane=false}={}){
+      if(!wm.canSplit(token,axis))throw Error('split limit reached (two levels)');
+      const childTerm=createTerminal(shell,'-pane-'+(++serial));
+      let childToken;
+      try{childToken=wm.split(token,childTerm,{axis,focus});}
+      catch(error){childTerm.dispose();throw error;}
+      return createSession(childTerm,fs.fork(),childToken,{commandPane});
+    }
+    function startTmux(command,axis){
+      const child=spawn({axis,commandPane:command!==undefined});
       if(command!==undefined){
+        // A transient command owns only its own leaf, not its parent or siblings.
         void child.run(command).then(output=>{
-          if(!wm.isCurrent(childToken))return;
-          wm.close(childToken);
-          // Preserve ordinary command output after short-lived panes exit.
+          if(!wm.isCurrent(child.token))return;
+          wm.close(child.token);
+          if(!alive())return;
           if(output.stderr)print(output.stderr,'output dim');
           if(output.stdout)print(output.stdout);
-          showPrompt();
+          if(!term.isTakenOver())showPrompt();
+        }).catch(error=>{
+          if(wm.isCurrent(child.token))wm.close(child.token);
+          if(alive())print(error.message,'output dim');
         });
       }
       return '';
@@ -71,21 +83,28 @@ export async function startShell({config,readText,term,wm}) {
       return {fs,home:HOME,user:shell.user,shellName:shell.name,neofetch:config.neofetch,music:config.music,history,assignments,courses,ui,stdin,direct};
     }
     async function open(target){
-      if(token){
-        if(!target){wm.close(token);return '';}
-        return wm.read(token,target);
-      }
-      if(!target){if(wm.hasPane())wm.close();else startTmux();return '';}
-      return dispatch(['tmux','-c',openCommand(target)],context());
+      if(!target)return startTmux();
+      // Explicit command panes and max-depth leaves reuse only their own viewport.
+      // An in-place reader restores the same shell/picker when it exits.
+      if(commandPane||!wm.canSplit(token))return wm.read(token,target);
+      const child=spawn({commandPane:true});
+      // Pass the actual assignment object, not its possibly non-unique name.
+      void wm.read(child.token,target).catch(error=>{
+        if(alive())print(error.message,'output dim');
+      }).finally(()=>{
+        if(wm.isCurrent(child.token))wm.close(child.token);
+      });
+      return '';
     }
     function showAssignments(course){
       return browseCoursework({term,courses,path:'~/coursework',initialCourse:course,signal,
-        open:item=>token?open(item):dispatch(['tmux','-c',openCommand(item)],context())});
+        open:item=>{void open(item).catch(error=>{if(alive())print(error.message,'output dim');});}});
     }
     const ui={clear,home,showAssignments,updatePrompt,neofetch,bio:biography=>renderBio(scrollback,biography),open,tmux:startTmux,music:()=>showMusic({term,config:config.music,files:musicFiles,signal})};
-    async function execute(raw){
+    async function execute(raw,{initial=false}={}){
       raw=raw.trim();if(!raw||!alive())return result();
-      history.push(raw);historyIndex=history.length;echoPrompt(raw);
+      history.push(raw);historyIndex=history.length;
+      term.beginCommand(raw,pathLabel());
       let stdout='',stderr='';
       try{
         const pipeline=parse(raw,{HOME,PATH,USER:shell.user,SHELL:shell.name,PWD:fs.cwd,OLDPWD:fs.previous,'?':lastStatus});
@@ -96,13 +115,20 @@ export async function startShell({config,readText,term,wm}) {
           stdout=output.stdout;lastStatus=output.code;
         }
         if(stdout)print(stdout);
-      }catch(error){lastStatus=error.code||2;stderr=error.message+'\\n';if(alive())print(error.message,'output dim');}
-      if(alive()){if(raw!=='clear'&&raw!=='home')blank();showPrompt();}
+      }catch(error){lastStatus=error.code||2;stderr=error.message+'\n';if(alive())print(stderr,'output dim');}
+      finally{
+        if(alive()){
+          term.endCommand({top:initial||raw==='home'});
+          if(wm.isActive(token))wm.focusWindow(token);
+        }
+      }
       return result(stdout,lastStatus,stderr);
     }
-    function run(raw){
-      const task=queue.then(()=>execute(raw));queue=task.catch(()=>{});return task;
+    function run(raw,options){
+      const task=queue.then(()=>execute(raw,options));queue=task.catch(()=>{});return task;
     }
+    // Prefix splits are immediate, even when a foreground process owns the prompt.
+    token.onSplit=axis=>{if(alive()&&wm.canSplit(token,axis))startTmux(undefined,axis);};
     function completionCandidates(words){
       const prefix=words.at(-1);
       if(words.length===1&&!prefix.includes('/'))return [...commands.keys()].sort();
@@ -112,31 +138,35 @@ export async function startShell({config,readText,term,wm}) {
       if(!fs.isDirectory(dir))return [];
       return fs.list(dir).map(a=>stem+a.name+(a.dir?'/':''));
     }
-    form.addEventListener('submit',event=>{event.preventDefault();const raw=input.value;input.value='';wm.focusWindow(pane);run(raw);});
+    form.addEventListener('submit',event=>{
+      event.preventDefault();const raw=input.value;
+      if(!raw.trim()){input.value='';return;}
+      wm.focusWindow(token);void run(raw);
+    });
     terminal.addEventListener('click',event=>{
       if(term.isTakenOver())return;
       const button=event.target.closest('[data-cmd]');
-      if(button){wm.focusWindow(pane);run(button.dataset.cmd);return;}
-      if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())wm.focusWindow(pane);
+      if(button){wm.focusWindow(token);void run(button.dataset.cmd);return;}
+      if(!event.target.closest('a,button,input')&&!window.getSelection()?.toString())wm.focusWindow(token);
     });
     input.addEventListener('keydown',event=>{
       if(event.defaultPrevented)return;
       if(event.key==='ArrowUp'){event.preventDefault();historyIndex=Math.max(0,historyIndex-1);input.value=history[historyIndex]||'';}
       if(event.key==='ArrowDown'){event.preventDefault();historyIndex=Math.min(history.length,historyIndex+1);input.value=history[historyIndex]||'';}
-      if(event.key==='Tab'){event.preventDefault();if(input.value){const words=input.value.split(/\\s+/);const prefix=words.at(-1);const candidates=completionCandidates(words);const matches=candidates.filter(a=>a.startsWith(prefix));if(matches.length===1){words[words.length-1]=matches[0];input.value=words.join(' ')+(matches[0].endsWith('/')?'':' ');}else if(matches.length>1){echoPrompt(input.value);print(matches.join('  '));showPrompt();}}}
-      if(event.ctrlKey&&event.key.toLowerCase()==='l'){event.preventDefault();clear();}
-      if(event.ctrlKey&&event.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){event.preventDefault();echoPrompt(input.value+'^C');lastStatus=130;input.value='';blank();showPrompt();}
+      if(event.key==='Tab'){event.preventDefault();if(input.value){const words=input.value.split(/\s+/);const prefix=words.at(-1);const candidates=completionCandidates(words);const matches=candidates.filter(a=>a.startsWith(prefix));if(matches.length===1){words[words.length-1]=matches[0];input.value=words.join(' ')+(matches[0].endsWith('/')?'':' ');}else if(matches.length>1){echoPrompt(input.value);print(matches.join('  '));showPrompt();}}}
+      if(event.ctrlKey&&event.key.toLowerCase()==='l'){event.preventDefault();clear();showPrompt();}
+      if(event.ctrlKey&&event.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){event.preventDefault();term.beginCommand(input.value+'^C',pathLabel());lastStatus=130;term.endCommand();term.focus();}
     });
     updatePrompt();
-    return {run};
+    return {run,spawn,token,term};
   }
 
-  const main=createSession(term,fs);
-  await runStartup(shell.startup,main.run);
-  if(documentErrors.length){
-    term.print('Some coursework content is unavailable:\n'+documentErrors.join('\n'),'output dim');term.blank();
-  }
+  const main=createSession(term,fs,wm.initial);
+  await runStartupLayout(shell,main,parent=>parent.spawn({focus:false}),(session,error)=>{
+    if(wm.isCurrent(session.token))session.term.print(error.message,'output dim');
+  });
+  if(documentErrors.length)term.print('Some coursework content is unavailable:\n'+documentErrors.join('\n'),'output dim');
   term.terminal.scrollTop=0;
-  setTimeout(wm.reveal,1500);
+  setTimeout(wm.reveal,650);
   if(document.fonts?.ready)document.fonts.ready.then(wm.reveal);else wm.reveal();
 }

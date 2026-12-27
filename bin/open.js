@@ -1,6 +1,6 @@
 import {options,UsageError,result} from '../shell/args.js';
 import {validUrl} from '../term/dom.js';
-export default {name:'open',usage:'open [ASSIGNMENT|URL]',summary:'Open a page in a tmux pane; toggle the pane without an operand.',async run(ctx,argv){
+export default {name:'open',usage:'open [ASSIGNMENT|URL]',summary:'Open a page beside the current pane, or in place at the split limit. Bare open creates a shell pane.',async run(ctx,argv){
   if(!ctx.direct)throw new UsageError('not supported in a pipeline');
   const {operands}=options(argv);if(operands.length>1)throw new UsageError('expected at most one assignment or URL');
   if(!operands.length){return await ctx.ui.open()||'';}

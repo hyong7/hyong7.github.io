@@ -70,6 +70,7 @@ export function mountReader(pane,target,quit,onPrefix=()=>false){
 
   let boundDocument=null,unbindDocument=()=>{};
   function bindDocument(){
+    page.classList.remove('crt-ready');void page.offsetWidth;page.classList.add('crt-ready');
     unbindDocument();boundDocument=null;unbindDocument=()=>{};
     try{
       const doc=page.contentDocument;
