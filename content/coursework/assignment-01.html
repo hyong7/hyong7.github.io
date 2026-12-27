@@ -3,42 +3,89 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="使用 ChatGPT Agent 从需求到代码、测试和 GitHub Pages 部署的实践记录。">
-  <title>Assignment 01 | Agent 使用实践 — Yung</title>
+  <meta name="description" content="我的日常 Coding Agent：Codex、Claude Code 与 Pi + DeepSeek，以及面向终端的开发工作流。">
+  <title>Assignment 01 | Coding Agents — Yung</title>
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles/coursework.css">
 </head>
 <body>
   <main class="report">
     <header class="report-header">
-      <nav><a href="../../">~yung</a><span>/</span><span>assignment-01</span></nav>
+      <nav aria-label="Breadcrumb"><a href="../../">~yung</a><span>/</span><span>coursework</span><span>/</span><span>assignment-01</span></nav>
       <div class="identity">贺咏琪 · Artificial Intelligence</div>
     </header>
-    <h1>Agent 使用实践</h1>
-    <p class="lead">以终端风格个人主页的开发为例，使用 ChatGPT Agent 完成需求分析、代码实现、测试与部署。</p>
-    <section>
-      <h2>任务目标</h2>
-      <p>搭建一个能够通过命令行交互访问个人资料和课程作业的 GitHub Pages 网站，保持 Linux 终端的使用体验。</p>
-      <blockquote>将各个命令独立到 <code>bin/</code>，并尽量消除 <code>index.html</code> 中硬编码的内容。</blockquote>
-    </section>
-    <section>
-      <h2>Agent 工作流程</h2>
-      <ol class="steps">
-        <li><strong>需求拆解</strong><span>明确终端样式、命令行为、分屏与内容结构。</span></li>
-        <li><strong>代码实现</strong><span>读取 GitHub 仓库，将命令、配置、终端渲染与窗口管理拆分为独立模块。</span></li>
-        <li><strong>测试与迭代</strong><span>执行单元测试，并根据用户反馈调整图标、焦点、阴影与布局。</span></li>
-        <li><strong>发布验证</strong><span>通过 GitHub Actions 部署，使用浏览器实测新版本。</span></li>
-      </ol>
-    </section>
-    <section>
-      <h2>实践结果</h2>
-      <pre class="terminal-example"><span>$</span> neofetch --stdout | grep Editor
-Editor: Vim
-<span>$</span> ls /etc
-neofetch.json  shell.json  theme.json</pre>
-      <p>重构后的 5 项单元测试全部通过。Agent 不仅生成代码，还能操作仓库、运行测试并检查部署结果；需求取舍和视觉反馈仍由用户决定。</p>
-      <div class="links"><a href="../../">访问实际主页 ↗</a><a href="https://github.com/hyong7/hyong7.github.io/commit/f0dad797b25add1fbd45fa94f94f05a1dac5343b">查看本次重构提交 ↗</a></div>
-    </section>
+    <article aria-labelledby="article-title">
+      <h1 id="article-title">我常用的 Coding Agents</h1>
+      <p class="lead">Codex, Claude Code &amp; Pi + DeepSeek</p>
+      <p>我的主要开发环境是 Arch Linux，平时使用 fish、Kitty 和 Neovim。相比在网页聊天框里复制代码，我更习惯让 Agent 在项目目录中读取文件、执行命令和修改代码，再通过 Git 审查变更。日常使用的工具主要有下面三种。</p>
+
+      <section id="codex">
+        <h2>Codex</h2>
+        <p>Codex 是 OpenAI 的编码 Agent。它能理解仓库中的多文件上下文，执行 Shell 命令、修改源代码，并根据测试结果继续修正问题。CLI 可以直接融入终端工作流，项目的 <code>AGENTS.md</code> 则可以记录架构约束与测试规范。</p>
+        <pre class="terminal-example"><span>$</span> cd ~/project
+<span>$</span> codex</pre>
+        <p>适用场景：跨模块重构、复杂 Bug 排查，以及从需求到实现和验证的完整开发任务。</p>
+        <div class="links"><a href="https://github.com/openai/codex">Source ↗</a><a href="https://learn.chatgpt.com/docs/codex/cli">CLI Docs ↗</a></div>
+      </section>
+
+      <section id="claude-code">
+        <h2>Claude Code</h2>
+        <p>Claude Code 是 Anthropic 的编码 Agent，能够在项目中搜索和理解代码、编辑文件、运行命令。通过 <code>CLAUDE.md</code> 可以提供项目约定；Plan Mode 则有助于在修改代码前先梳理实现路径。</p>
+        <pre class="terminal-example"><span>$</span> claude</pre>
+        <p>适用场景：阅读陌生代码库、分析模块之间的关系、讨论架构设计，以及审查复杂实现。</p>
+        <div class="links"><a href="https://code.claude.com/docs/en/overview">Docs ↗</a></div>
+      </section>
+
+      <section id="pi">
+        <h2>Pi + DeepSeek</h2>
+        <p>Pi 是一个开源、精简且可扩展的 terminal coding agent harness。不同于将工具和模型视为一个整体，Pi 将 Agent 运行框架与底层模型解耦；可以选择不同模型供应商，也可以用扩展、Skills 和 Packages 定制自己的工作流。</p>
+        <pre class="terminal-example"><span>$</span> pi
+
+Pi (agent harness)
+  ├─ model        DeepSeek
+  ├─ context      project files
+  ├─ tools        read / edit / bash
+  └─ extensions   user-defined workflow</pre>
+        <p>在 Pi + DeepSeek 的组合中，DeepSeek 提供语言推理与工具调用能力，Pi 负责管理上下文、工具执行和交互过程。模型与运行框架可以独立更换；使用外部 API 时，也需要自行管理密钥、调用成本和数据权限。</p>
+        <p>适用场景：日常脚本、局部代码修改，以及需要自主控制模型和 Agent 工具链的任务。</p>
+        <div class="links"><a href="https://pi.dev/">Pi ↗</a><a href="https://api-docs.deepseek.com/">DeepSeek API ↗</a></div>
+      </section>
+
+      <section id="workflow">
+        <h2>我的 Agent 工作流</h2>
+        <p>Agent 与传统代码补全工具的区别在于，它能通过执行环境获得反馈。模型提出下一步操作，工具执行操作，再将结果传回模型，形成闭环。</p>
+        <pre class="terminal-example">      human: goal + constraints
+                 │
+                 ▼
+          model + context
+                 │
+                 ▼
+          tools / actions
+                 │
+                 ▼
+        observation / tests
+                 │
+        ┌────────┴────────┐
+        ▼                 ▼
+      revise          git review
+        │                 │
+        └─→ model         ▼
+                     human approval</pre>
+        <p>我更关注最终的代码是否正确、结构是否清晰，而不是让 Agent 一次性生成尽可能多的代码。以当前个人主页为例，命令、Shell、终端显示和窗口管理分别位于 <code>bin/</code>、<code>shell/</code>、<code>term/</code> 与 <code>wm/</code>。在统一 coursework、bio 和 music 的显示框架时，应提取共同逻辑，而不是重复实现每个界面。</p>
+        <details>
+          <summary>查看一个实际的任务描述示例</summary>
+          <pre class="terminal-example">将现有的前台显示界面统一为一个可复用的 template。
+保持现有命令行为与项目拓扑不变。
+先阅读代码并确定共同机制，再进行最小必要修改。
+运行测试，检查 diff，说明剩余风险。</pre>
+        </details>
+        <pre class="terminal-example"><span>$</span> git status --short
+<span>$</span> git diff
+<span>$</span> npm test</pre>
+        <p>同一个任务可以在不同 Agent 中进行独立分析。最终仍以代码审查和测试为依据，而不是直接接受模型的结论。涉及密钥、删除文件或发布等操作时，应限制权限，并由人确认关键决策。</p>
+        <div class="links"><a href="https://github.com/hyong7/hyong7.github.io/commit/2d50477b0e940edbd39eaf9df4a6504faaa46437">本站显示框架重构 ↗</a><a href="../../">返回主页 ↗</a></div>
+      </section>
+    </article>
   </main>
 </body>
 </html>
