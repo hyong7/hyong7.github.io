@@ -215,15 +215,18 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 /* Sakura field is an isolated, noninteractive background inside the viewport. */
 .bio-screen .display-viewport { position: relative; z-index: 1; }
 .bio-sakura { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.bio-petal { position: absolute; top: 0; left: var(--x); opacity: 0; color: #f6f6f6; font: 400 var(--size)/1 'DejaVu Sans Mono','Segoe UI Symbol',monospace; white-space: pre; letter-spacing: 0; font-variant-ligatures: none; animation: sakura-fall var(--duration) linear var(--delay) infinite; }
+.bio-petal { position: absolute; top: 0; left: var(--x); opacity: 0; color: #f6b5ce; font: 400 var(--size)/1.08 'DejaVu Sans Mono','Segoe UI Symbol',monospace; white-space: pre; letter-spacing: 0; font-variant-ligatures: none; transform-origin: 50% 55%; animation: sakura-fall var(--duration) linear var(--delay) infinite; }
+@supports (background-clip: text) {
+  .bio-petal { background: linear-gradient(155deg,#ef9fbc 8%,#ffc6d9 42%,#e69ab9 63%,#ffe5ed 92%); background-clip: text; color: transparent; }
+}
 @keyframes sakura-fall {
-  0% { transform: translate(0,-45px) rotate(-12deg) scale(.85); opacity: 0; }
+  0% { transform: translate3d(0,-45px,0) rotate(-12deg) rotateY(20deg) scale(.85); opacity: 0; }
   10% { opacity: var(--alpha); }
-  25% { transform: translate(calc(var(--sway) * .45),25cqh) rotate(38deg) scale(1.05); }
-  50% { transform: translate(calc(var(--sway) * -.25),50cqh) rotate(-28deg) scale(.92); }
-  75% { transform: translate(calc(var(--sway) * .7),75cqh) rotate(68deg) scale(1); }
+  25% { transform: translate3d(calc(var(--sway) * .45),25cqh,0) rotate(38deg) rotateY(55deg) scale(1.05); }
+  50% { transform: translate3d(calc(var(--sway) * -.25),50cqh,0) rotate(-28deg) rotateY(145deg) scale(.92); }
+  75% { transform: translate3d(calc(var(--sway) * .7),75cqh,0) rotate(68deg) rotateY(210deg) scale(1); }
   90% { opacity: var(--alpha); }
-  100% { transform: translate(var(--sway),calc(100cqh + 45px)) rotate(110deg) scale(.8); opacity: 0; }
+  100% { transform: translate3d(var(--sway),calc(100cqh + 45px),0) rotate(110deg) rotateY(330deg) scale(.8); opacity: 0; }
 }
 @container (max-width: 480px) { .bio-petal:nth-child(n+12) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bio-sakura { display: none; } }
