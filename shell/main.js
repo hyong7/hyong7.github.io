@@ -4,6 +4,7 @@ import {parse} from './parser.js';
 import {result} from './args.js';
 import {buildCourses,isOpenAccess} from './coursework.js';
 import {renderNeofetch} from '../term/neofetch.js';
+import {renderBio} from '../term/bio.js';
 import {browseCoursework} from '../term/coursework.js';
 import {createTerminal} from '../term/view.js';
 import {showMusic} from '../term/music.js';
@@ -81,7 +82,7 @@ export async function startShell({config,readText,term,wm}) {
       return browseCoursework({term,courses,path:'~/coursework',initialCourse:course,signal,
         open:item=>token?open(item):dispatch(['tmux','-c',openCommand(item)],context())});
     }
-    const ui={clear,home,showAssignments,updatePrompt,neofetch,open,tmux:startTmux,music:()=>showMusic({term,config:config.music,files:musicFiles,signal})};
+    const ui={clear,home,showAssignments,updatePrompt,neofetch,bio:biography=>renderBio(scrollback,biography),open,tmux:startTmux,music:()=>showMusic({term,config:config.music,files:musicFiles,signal})};
     async function execute(raw){
       raw=raw.trim();if(!raw||!alive())return result();
       history.push(raw);historyIndex=history.length;echoPrompt(raw);

@@ -1,0 +1,26 @@
+import {el,validUrl} from './dom.js';
+import {signature} from '../assets/bio-signature.js';
+
+// Keep profile.md the source of truth. Only the presentation belongs here.
+export function renderBio(container,biography){
+  const layout=el('div','bio-layout');
+  const info=el('div','bio-info');
+  const lines=biography.trim().split(/\r?\n/);
+  for(const line of lines){
+    if(!line.trim())continue;
+    if(line.startsWith('# ')){
+      info.append(el('div','bio-name',line.slice(2)));continue;
+    }
+    const link=line.match(/^([^:]+):\s+(https?:\/\/\S+)$/);
+    if(link&&validUrl(link[2])){
+      const row=el('div','bio-link');
+      const anchor=el('a',null,link[2]);
+      anchor.href=link[2];anchor.target='_blank';anchor.rel='noopener noreferrer';
+      row.append(document.createTextNode(link[1]+': '),anchor);info.append(row);
+    }else info.append(el('p','bio-paragraph',line));
+  }
+  const drawing=el('pre','bio-signature',signature);
+  drawing.setAttribute('role','img');
+  drawing.setAttribute('aria-label','Calligraphic signature by Yung');
+  layout.append(info,drawing);container.append(layout);
+}

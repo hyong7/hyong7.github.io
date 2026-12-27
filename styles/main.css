@@ -179,3 +179,16 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .startup-error { max-width: 56ch; margin: 2rem auto; padding: 1.5rem; color: var(--fg, #e6e6e6); background: var(--terminal, #20242b); border: 1px solid var(--line, #4a515d); border-radius: 8px; font: 1rem/1.5 var(--mono, monospace); overflow-wrap: anywhere; }
 .startup-error h1 { color: var(--accent, #acd2cc); font-size: 1.2em; margin: 0 0 .75em; }
 .startup-error .cmd { color: var(--fg, #e6e6e6); }
+
+/* Biography: one responsive terminal layout, no image request or extra chrome. */
+.bio-layout { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; margin: .75rem 0; max-width: 78ch; }
+.bio-info { flex: 1 1 28ch; min-width: 0; max-width: 56ch; overflow-wrap: anywhere; }
+.bio-name { color: var(--accent); font-size: 1.3em; font-weight: 700; margin-bottom: .7em; }
+.bio-paragraph { margin: 0 0 .85em; line-height: 1.55; }
+.bio-link { line-height: 1.5; }
+.bio-signature { flex: 0 0 auto; margin: 0 auto; color: var(--fg); font-family: 'DejaVu Sans Mono', 'Segoe UI Symbol', monospace; font-size: 10.5px; font-weight: 400; line-height: 1.08; letter-spacing: 0; font-variant-ligatures: none; white-space: pre; overflow-wrap: normal; }
+@media (max-width: 600px) {
+  .bio-layout { gap: .75rem; }
+  .bio-info { flex-basis: 22ch; }
+  .bio-signature { font-size: 9px; line-height: 1; }
+}

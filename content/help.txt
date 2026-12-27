@@ -1,5 +1,5 @@
 home                            Show the homepage
-bio                             Display personal biography
+bio [--stdout]                  Display personal biography
 coursework [COURSE]             Browse courses and assignments (TUI)
 ls [-aAld1Fh] [FILE...]          List directory contents
 cd [-LP] [DIRECTORY]             Change working directory

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {signature} from '../assets/bio-signature.js';
 import {FileSystem, PATH} from '../shell/fs.js';
 import {commands,commandList,dispatch} from '../shell/registry.js';
 import {parse} from '../shell/parser.js';
@@ -21,7 +22,7 @@ async function context(cwd=HOME){
   const courses=buildCourses(config.coursework,await fs.loadDocuments());
   const assignments=courses.flatMap(course=>course.assignments);
   const calls=[];
-  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,music:config.music,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},tmux(command){calls.push(['tmux',command]);return '';},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},music(){calls.push('music');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
+  return {fs,home:HOME,user:config.shell.user,shellName:config.shell.name,neofetch:config.neofetch,music:config.music,history:['neofetch'],assignments,courses,direct:true,stdin:'',ui:{updatePrompt(){},open(target){calls.push(target||'split');},tmux(command){calls.push(['tmux',command]);return '';},home(){calls.push('home');},clear(){calls.push('clear');},neofetch(){calls.push('neofetch');},bio(document){calls.push(['bio',document]);},music(){calls.push('music');},showAssignments(course){calls.push(course?.id||'coursework');}},calls};
 }
 test('each command has an independent module; builtins are not fake executables',async()=>{
   const c=await context();
@@ -66,11 +67,22 @@ test('bio replaces the profile command and remains accessible from root',async()
   assert(c.fs.exists('/bin/bio'));
   assert(!c.fs.exists('/bin/profile'));
   const doc=await c.fs.read(HOME+'/profile.md');
-  assert.equal((await dispatch(['bio'],c)).stdout,doc);
-  assert.equal((await dispatch(['/bin/bio'],c)).stdout,doc);
+  assert.equal((await dispatch(['bio'],c)).stdout,'');
+  assert.equal((await dispatch(['/bin/bio'],c)).stdout,'');
+  assert.deepEqual(c.calls,[['bio',doc],['bio',doc]]);
+  assert.equal((await dispatch(['bio','--stdout'],c)).stdout,doc);
+  assert.equal((await dispatch(['bio'],{...c,direct:false})).stdout,doc);
+  assert.equal(c.calls.length,2);
+  assert.equal((await dispatch(['bio','--invalid'],c)).code,2);
   assert.equal((await dispatch(['profile'],c)).code,127);
   assert.deepEqual(config.neofetch.shell.commands,['coursework','help','bio']);
   assert(config.neofetch.entries.some(entry=>entry.command==='bio'&&entry.value==='bio'));
+});
+test('signature is a rectangular, local Braille character drawing',()=>{
+  const rows=signature.split('\n');
+  assert.equal(rows.length,36);
+  assert(rows.every(row=>row.length===20&&/^[\u2800-\u28ff]+$/u.test(row)));
+  assert([...signature].filter(c=>c>'\u2800'&&c<='\u28ff').length>100);
 });
 test('GNU-style option parsing and pipeline output',async()=>{
   const c=await context();
@@ -79,8 +91,10 @@ test('GNU-style option parsing and pipeline output',async()=>{
   const raw=await dispatch(['cat','profile.md'],c);
   assert.equal(raw.stdout,await c.fs.read('profile.md'));
   const count=await dispatch(['wc','-lw'],{...c,stdin:raw.stdout,direct:false});
-  assert.match(count.stdout,/^6 \d+\n$/);
-  assert.equal((await dispatch(['grep','-in','soochow','profile.md'],c)).stdout,'2:Artificial Intelligence undergraduate at Soochow University.\n');
+  assert.equal(count.stdout,(raw.stdout.match(/\n/g)||[]).length+' '+raw.stdout.trim().split(/\s+/).length+'\n');
+  const matches=raw.stdout.split('\n').map((line,index)=>({line,index})).filter(({line})=>/soochow/i.test(line));
+  assert(matches.length>0);
+  assert.equal((await dispatch(['grep','-in','soochow','profile.md'],c)).stdout,matches.map(({line,index})=>(index+1)+':'+line+'\n').join(''));
   assert.equal((await dispatch(['grep','-F','not here','profile.md'],c)).code,1);
   assert.equal((await dispatch(['head','--lines=1','profile.md'],c)).stdout,raw.stdout.split('\n')[0]+'\n');
   assert.equal((await dispatch(['tail','-n1','profile.md'],c)).stdout,'GitHub: https://github.com/hyong7\n');
