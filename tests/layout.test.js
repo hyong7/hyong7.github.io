@@ -82,15 +82,30 @@ test('display template owns the same controls with a rebindable scrollbar and co
   const oldDocument=globalThis.document;globalThis.document={createElement:tag=>new Node(tag),activeElement:null};
   try{
     let closed=0;const frame=createDisplayFrame({title:'coursework',hints:['Esc quit'],onClose:()=>closed++,externalUrl:'https://example.test/',embedded:true});
-    assert.deepEqual(frame.element.children,[frame.header,frame.body,frame.footer]);
+    const notice=frame.element.children[3];
+    assert.deepEqual(frame.element.children,[frame.header,frame.body,frame.footer,notice]);
+    assert.equal(notice.className,'display-notification');assert.equal(notice.attributes.role,'status');
     assert.deepEqual(frame.body.children,[frame.viewport,frame.scrollbar,frame.jump]);
     const actions=frame.footer.children.at(-1).children;assert.equal(actions.length,2);assert.equal(actions[0].href,'https://example.test/');
     const a=new Node('article'),b=new Node('article');Object.assign(a,{scrollTop:0,scrollHeight:900,clientHeight:300});Object.assign(b,{scrollTop:0,scrollHeight:300,clientHeight:300});
     frame.scrollbar.clientHeight=100;frame.bindScroll(a);assert.equal(frame.jump.hidden,false);assert.equal(frame.scrollbar.hidden,false);
     frame.jump.emit('click');assert.equal(a.scrollTop,900);assert.equal(frame.jump.hidden,true);
     frame.bindScroll(b);assert.equal(a.listeners.get('scroll').size,0);assert.equal(frame.jump.hidden,true);assert.equal(frame.scrollbar.hidden,true);
+    frame.notify('Copied');assert.equal(notice.textContent,'Copied');
     actions[1].emit('click');assert.equal(closed,1);frame.dispose();assert.equal(b.listeners.get('scroll').size,0);
+    assert.equal(notice.textContent,'');frame.notify('Stale');assert.equal(notice.textContent,'');
   }finally{globalThis.document=oldDocument;}
+});
+
+test('display notifications clear automatically and replace prior notices',async()=>{
+  const oldDocument=globalThis.document;globalThis.document={createElement:tag=>new Node(tag),activeElement:null};
+  let frame;
+  try{
+    frame=createDisplayFrame({embedded:true});const notice=frame.element.children.at(-1);
+    frame.notify('First',{duration:1000});frame.notify('Second',{error:true,duration:5});
+    assert.equal(notice.textContent,'Second');assert.equal(notice.classList.contains('display-notification-error'),true);
+    await new Promise(resolve=>setTimeout(resolve,25));assert.equal(notice.textContent,'');
+  }finally{frame?.dispose();globalThis.document=oldDocument;}
 });
 
 test('foreground template unmounts once via Escape, Close or abort',async()=>{
