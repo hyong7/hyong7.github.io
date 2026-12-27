@@ -26,7 +26,7 @@ async function context(cwd=HOME){
 }
 test('each command has an independent module; builtins are not fake executables',async()=>{
   const c=await context();
-  assert.equal(commands.size,22);
+  assert.equal(commands.size,23);
   assert(c.fs.exists('/bin/music'));
   assert(c.fs.exists('/etc/music.json'));
   assert(c.fs.exists('/bin/tmux'));
@@ -35,6 +35,7 @@ test('each command has an independent module; builtins are not fake executables'
   assert(c.fs.exists('/bin/pwd'));
   assert(!c.fs.exists('/bin/cd'));
   assert(!c.fs.exists('/bin/history'));
+  assert(!c.fs.exists('/bin/exit'));
   assert((await c.fs.read('/bin/ls')).includes("name:'ls'"));
   assert.equal((await dispatch(['/bin/whoami'],c)).stdout,'yung\n');
   assert.equal((await dispatch(['missing'],c)).code,127);
@@ -296,6 +297,18 @@ test('tmux dispatches a quoted command, or starts an interactive shell',async()=
   assert.equal((await dispatch(['tmux','-c',''],c)).code,2);
   assert.equal((await dispatch(['tmux','foo'],c)).code,2);
   assert.equal((await dispatch(['tmux'],{...c,direct:false})).code,2);
+});
+
+test('exit closes only its current shell and rejects pipelines or closing the last shell',async()=>{
+  const c=await context();let calls=0,canClose=true;
+  c.ui.exit=()=>{calls++;return canClose;};
+  assert.equal((await dispatch(['exit','--help'],c)).code,0);
+  assert.equal((await dispatch(['exit','extra'],c)).code,2);
+  assert.equal((await dispatch(['exit'],{...c,direct:false})).code,2);
+  assert.equal(calls,0);
+  assert.equal((await dispatch(['exit'],c)).code,0);assert.equal(calls,1);
+  canClose=false;const last=await dispatch(['exit'],c);
+  assert.equal(last.code,1);assert.match(last.stderr,/last shell pane/);assert.equal(calls,2);
 });
 
 test('open waits for its reader process to finish',async()=>{

@@ -23,7 +23,7 @@ In coursework HTML, write LaTeX inline with `\(...\)` and display equations with
 Each command is an independent ES module under `bin/`. The read-only virtual
 filesystem starts at `/` (configured in `etc/shell.json`), maps executable
 commands to `/bin` and documents to `/home/yung`; `cd` or `cd ~` returns home.
-`cd`, `help`, and `history` are shell builtins. The shell supports pipes,
+`cd`, `help`, `history`, and `exit` are shell builtins. The shell supports pipes,
 quoted arguments, environment variable expansion, and GNU-style option
 parsing. It is a browser shell implementing a subset of GNU/POSIX behavior,
 not GNU Coreutils itself. `open ASSIGNMENT` (or `open URL`) opens a full-height reader in the opposite column, temporarily covering any panes there without disposing them. Exiting restores those same panes, including their command and music state. Opening another assignment from the source column replaces the existing reader; it does not nest another layer. Bare `open` and `test` create an empty split; `test EXPRESSION` evaluates a condition.

@@ -8,6 +8,7 @@ tree [-ad] [-L N] [DIR]          List directory tree
 cat [-nbsET] [FILE...]           Concatenate files
 open [ASSIGNMENT|URL]            Open in the opposite column; restore on exit
 tmux [-h|-v] [-c COMMAND]        Split up to two levels
+exit                            Close this shell pane (except the last)
 music                           Open the terminal music player
 wc [-lwmcL] [FILE...]            Count input
 grep [-invcFExwHhq] PATTERN     Search matching lines

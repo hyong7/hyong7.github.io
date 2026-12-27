@@ -46,7 +46,7 @@ export async function startShell({config,readText,term,wm}) {
   function createSession(term,fs,token,{commandPane=false}={}){
     const {terminal,scrollback,input,cwdLabel,form,showPrompt,clear,print}=term,signal=token.signal;
     const history=[];
-    let historyIndex=0,lastStatus=0,queue=Promise.resolve();
+    let historyIndex=0,lastStatus=0,queue=Promise.resolve(),exited=false;
     const alive=()=>wm.isCurrent(token)&&!signal.aborted;
     function pathLabel(){return fs.cwd===HOME||fs.cwd.startsWith(HOME+'/')?'~'+fs.cwd.slice(HOME.length):fs.cwd;}
     function updatePrompt(){cwdLabel.textContent=pathLabel();}
@@ -96,7 +96,7 @@ export async function startShell({config,readText,term,wm}) {
       return browseCoursework({term,courses,path:'~/coursework',initialCourse:course,signal,
         open:item=>{void open(item).catch(error=>{if(alive())print(error.message,'output dim');});}});
     }
-      const ui={clear,home,showAssignments,updatePrompt,neofetch,bio:biography=>showBio({term,biography,signal}),open,tmux:startTmux,music:()=>showMusic({term,config:config.music,files:musicFiles,signal})};
+      const ui={clear,home,showAssignments,updatePrompt,neofetch,bio:biography=>showBio({term,biography,signal}),open,tmux:startTmux,music:()=>showMusic({term,config:config.music,files:musicFiles,signal}),exit:()=>{exited=wm.close(token);return exited;}};
     async function execute(raw,{initial=false}={}){
       raw=raw.trim();if(!raw||!alive())return result();
       history.push(raw);historyIndex=history.length;
@@ -106,7 +106,7 @@ export async function startShell({config,readText,term,wm}) {
         const pipeline=parse(raw,{HOME,PATH,USER:shell.user,SHELL:shell.name,PWD:fs.cwd,OLDPWD:fs.previous,'?':lastStatus});
         for(const argv of pipeline){
           const output=await dispatch(argv,context(pipeline.length===1,stdout));
-          if(!alive())return result('',130);
+          if(!alive())return exited?output:result('',130);
           if(output.stderr){stderr+=output.stderr;print(output.stderr,'output dim');}
           stdout=output.stdout;lastStatus=output.code;
         }
