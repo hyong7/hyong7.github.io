@@ -84,6 +84,16 @@ test('signature is a rectangular, local Braille character drawing',()=>{
   assert(rows.every(row=>row.length===20&&/^[\u2800-\u28ff]+$/u.test(row)));
   assert([...signature].filter(c=>c>'\u2800'&&c<='\u28ff').length>100);
 });
+test('bio waits for its foreground screen to exit, while stdout remains immediate',async()=>{
+  const c=await context();let finish,started;
+  const entered=new Promise(resolve=>{started=resolve;});
+  c.ui.bio=()=>new Promise(resolve=>{finish=resolve;started();});
+  let done=false;
+  const pending=dispatch(['bio'],c).then(result=>{done=true;return result;});
+  await entered;assert.equal(done,false);
+  assert.match((await dispatch(['bio','--stdout'],c)).stdout,/# /);
+  finish();assert.equal((await pending).code,0);
+});
 test('GNU-style option parsing and pipeline output',async()=>{
   const c=await context();
   const a=await dispatch(['cat','-n','profile.md'],c);

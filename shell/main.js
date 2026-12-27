@@ -4,7 +4,7 @@ import {parse} from './parser.js';
 import {result} from './args.js';
 import {buildCourses,isOpenAccess} from './coursework.js';
 import {renderNeofetch} from '../term/neofetch.js';
-import {renderBio} from '../term/bio.js';
+import {showBio} from '../term/bio.js';
 import {browseCoursework} from '../term/coursework.js';
 import {createTerminal} from '../term/view.js';
 import {showMusic} from '../term/music.js';
@@ -84,15 +84,11 @@ export async function startShell({config,readText,term,wm}) {
     }
     async function open(target){
       if(!target)return startTmux();
-      // Explicit command panes and max-depth leaves reuse only their own viewport.
-      // An in-place reader restores the same shell/picker when it exits.
-      if(commandPane||!wm.canSplit(token))return wm.read(token,target);
-      const child=spawn({commandPane:true});
-      // Pass the actual assignment object, not its possibly non-unique name.
-      void wm.read(child.token,target).catch(error=>{
+      // An explicitly launched tmux command owns its own viewport. Ordinary
+      // open replaces the opposite column temporarily, leaving this shell live.
+      if(commandPane)return wm.read(token,target);
+      void wm.openBeside(token,target).catch(error=>{
         if(alive())print(error.message,'output dim');
-      }).finally(()=>{
-        if(wm.isCurrent(child.token))wm.close(child.token);
       });
       return '';
     }
@@ -100,7 +96,7 @@ export async function startShell({config,readText,term,wm}) {
       return browseCoursework({term,courses,path:'~/coursework',initialCourse:course,signal,
         open:item=>{void open(item).catch(error=>{if(alive())print(error.message,'output dim');});}});
     }
-    const ui={clear,home,showAssignments,updatePrompt,neofetch,bio:biography=>renderBio(scrollback,biography),open,tmux:startTmux,music:()=>showMusic({term,config:config.music,files:musicFiles,signal})};
+      const ui={clear,home,showAssignments,updatePrompt,neofetch,bio:biography=>showBio({term,biography,signal}),open,tmux:startTmux,music:()=>showMusic({term,config:config.music,files:musicFiles,signal})};
     async function execute(raw,{initial=false}={}){
       raw=raw.trim();if(!raw||!alive())return result();
       history.push(raw);historyIndex=history.length;

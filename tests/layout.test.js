@@ -36,6 +36,31 @@ test('closing leaves collapses space without moving surviving columns; missing c
   assert.deepEqual(layout.leaves(),['e']);
 });
 
+test('open replaces the opposite column; replacing a reader never stacks overlays',()=>{
+  const layout=createPaneLayout('one');layout.split('one','two');layout.split('two','three');
+  assert.deepEqual(layout.replaceOpposite('one','four'),{column:1,previous:null});
+  assert.deepEqual(layout.snapshot(),[['one'],['four']]);
+  assert.equal(layout.locate('two'),null);assert.equal(layout.contains('two'),true);
+  assert.equal(layout.neighbor('one','right'),'four');assert.equal(layout.planSplit('four'),null);
+  assert.deepEqual(layout.replaceOpposite('one','five'),{column:1,previous:'four'});
+  assert.equal(layout.contains('four'),false);assert.deepEqual(layout.snapshot(),[['one'],['five']]);
+  assert.equal(layout.remove('five').next,'two');assert.deepEqual(layout.snapshot(),[['one'],['two','three']]);
+  layout.split('one','six');
+  assert.deepEqual(layout.replaceOpposite('three','seven'),{column:0,previous:null});
+  assert.deepEqual(layout.snapshot(),[['seven'],['two','three']]);
+  assert.equal(layout.remove('seven').next,'one');assert.deepEqual(layout.snapshot(),[['one','six'],['two','three']]);
+});
+
+test('a transient covered shell may exit, but a reader cannot strand the workspace',()=>{
+  const layout=createPaneLayout('one');layout.split('one','two');layout.split('two','three');
+  layout.replaceOpposite('one','reader');layout.remove('two');
+  assert.deepEqual(layout.snapshot(),[['one'],['reader']]);assert.equal(layout.contains('two'),false);
+  layout.remove('three');assert.equal(layout.remove('one'),null);
+  layout.remove('reader');assert.deepEqual(layout.snapshot(),[['one'],[]]);
+  layout.replaceOpposite('one','new-reader');assert.deepEqual(layout.snapshot(),[['one'],['new-reader']]);
+  assert.equal(layout.remove('new-reader').next,'one');
+});
+
 // Lightweight DOM fixture: exercise the manager's real identity, reader and
 // lifecycle code without taking a dependency on a browser or DOM framework.
 class Node {
@@ -90,5 +115,38 @@ test('manager keeps siblings mounted, restores in-place reader and aborts only t
     assert.equal(wm.close(one),false);
     assert.equal(a.disposed,0);
     wm.dispose();assert.equal(a.disposed,1);assert.equal(b.disposed,1);assert.equal(c.disposed,1);assert.equal(d.disposed,1);
+  }finally{wm?.dispose();globalThis.document=oldDocument;globalThis.window=oldWindow;}
+});
+
+test('manager covers and restores the opposite column without disposing its sessions',async()=>{
+  const oldDocument=globalThis.document,oldWindow=globalThis.window;
+  globalThis.document={createElement:tag=>new Node(tag),addEventListener(){},activeElement:null};
+  globalThis.window={location:{href:'https://example.test/'},addEventListener(){}};
+  let wm;
+  try{
+    const root=new Node('root'),a=fakeTerm(),b=fakeTerm(),c=fakeTerm(),d=fakeTerm();
+    wm=createWorkspace(root,a);const one=wm.initial,two=wm.split(one,b),three=wm.split(two,c);
+    const right=two.element.parent,left=one.element.parent;
+    const target={name:'assignment',url:'https://example.test/assignment.html'};
+    const first=wm.openBeside(one,target),reader=right.children.at(-1);
+    assert.equal(two.element.hidden,true);assert.equal(three.element.hidden,true);assert.equal(one.element.hidden,false);
+    assert.equal(wm.isCurrent(two),true);assert.equal(wm.focusWindow(two),false);assert.equal(wm.canSplit(two),false);
+    assert.equal(b.disposed,0);assert.equal(c.disposed,0);assert.equal(two.signal.aborted,false);
+    assert.equal(reader.children[0].className,'reader-pane');
+    // Opening again replaces only the old reader. Its completion cannot close the new one.
+    const second=wm.openBeside(one,target);await first;
+    assert.equal(reader.parent,null);assert.equal(right.children.length,3);assert.equal(two.element.hidden,true);
+    wm.close();await second;
+    assert.equal(right.children.length,2);assert.equal(two.element.parent,right);assert.equal(three.element.parent,right);
+    assert.equal(two.element.hidden,false);assert.equal(three.element.hidden,false);assert.equal(wm.isActive(one),true);
+    assert.equal(b.disposed,0);assert.equal(c.disposed,0);
+    const four=wm.split(one,d),reverse=wm.openBeside(two,target);
+    assert.equal(one.element.hidden,true);assert.equal(four.element.hidden,true);assert.equal(three.element.hidden,false);
+    assert.equal(wm.isCurrent(one),true);assert.equal(left.children.length,3);
+    wm.close();await reverse;
+    assert.equal(left.children.length,2);assert.equal(one.element.hidden,false);assert.equal(four.element.hidden,false);assert.equal(wm.isActive(two),true);
+    // Disposal must still release covered shells as well as the active reader.
+    const pending=wm.openBeside(two,target);wm.dispose();await pending;
+    assert.equal(a.disposed,1);assert.equal(b.disposed,1);assert.equal(c.disposed,1);assert.equal(d.disposed,1);
   }finally{wm?.dispose();globalThis.document=oldDocument;globalThis.window=oldWindow;}
 });

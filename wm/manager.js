@@ -13,17 +13,18 @@ export function createWorkspace(root,term) {
     const element=el('section','mux-pane'),controller=new AbortController();
     const token={id:serial++,term:paneTerm,element,controller,signal:controller.signal,reader:null};
     element.dataset.pane=String(token.id);
-    element.setAttribute('aria-label','Terminal pane '+(token.id+1));
-    element.append(paneTerm.frame);
+    element.setAttribute('aria-label',(paneTerm?'Terminal':'Reader')+' pane '+(token.id+1));
+    if(paneTerm)element.append(paneTerm.frame);
     return token;
   }
   const initial=makePane(term),layout=createPaneLayout(initial);
   let active=initial;
   columns[0].append(initial.element);
-  function isCurrent(token){return !disposed&&!!layout.locate(token);}
-  function isActive(token){return isCurrent(token)&&active===token;}
+  function isCurrent(token){return !disposed&&layout.contains(token);}
+  function isVisible(token){return isCurrent(token)&&!!layout.locate(token);}
+  function isActive(token){return isVisible(token)&&active===token;}
   function bindFocus(token){
-    token.term.setFocusGuard(()=>isActive(token)&&!token.reader);
+    token.term?.setFocusGuard(()=>isActive(token)&&!token.reader);
   }
   bindFocus(initial);
   function syncLayout(){
@@ -32,19 +33,19 @@ export function createWorkspace(root,term) {
     workspace.classList.toggle('zoomed',!!zoomed);
     workspace.style.setProperty('--pane-count',String(leaves.length));
     workspace.style.setProperty('--column-count',String(slots.filter(column=>column.length).length));
+    for(const token of layout.all()){
+      token.element.hidden=!leaves.includes(token)||!!(zoomed&&zoomed!==token);
+      token.element.classList.toggle('pane-active',token===active&&!token.element.hidden);
+    }
     slots.forEach((panes,column)=>{
       const element=columns[column];
       element.hidden=!panes.length||!!(zoomed&&!panes.includes(zoomed));
       element.style.setProperty('--row-count',String(Math.max(1,panes.length)));
       element.classList.toggle('column-split',panes.length===2);
-      for(const token of panes){
-        token.element.hidden=!!(zoomed&&zoomed!==token);
-        token.element.classList.toggle('pane-active',token===active);
-      }
     });
   }
   function setActive(token){
-    if(!isCurrent(token))return false;
+    if(!isVisible(token))return false;
     if(active!==token){prefix.reset();active=token;}
     if(zoomed&&zoomed!==token)zoomed=null;
     syncLayout();return true;
@@ -52,16 +53,16 @@ export function createWorkspace(root,term) {
   function focusWindow(token=active){
     if(!setActive(token))return false;
     if(token.reader)token.reader.pane.focus({preventScroll:true});
-    else token.term.focus();
+    else token.term?.focus();
     return true;
   }
   function tokenAt(node){return layout.leaves().find(token=>token.element.contains(node));}
   function toggleZoom(token=active){
-    if(!isCurrent(token)||layout.leaves().length<2)return;
+    if(!isVisible(token)||layout.leaves().length<2)return;
     zoomed=zoomed===token?null:token;setActive(token);focusWindow(token);
   }
   function onPrefix(event,token=active){
-    if(event.defaultPrevented||event.isComposing||!isCurrent(token))return false;
+    if(event.defaultPrevented||event.isComposing||!isVisible(token))return false;
     if(token!==active)setActive(token);
     const action=prefix.key(event);
     if(!action)return false;
@@ -80,7 +81,7 @@ export function createWorkspace(root,term) {
   document.addEventListener('keydown',event=>{
     if(onPrefix(event)||!isCurrent(active))return;
     // Esc exits a foreground TUI/reader first; a shell pane can close only itself.
-    if(active!==initial&&layout.leaves().length>1&&shouldExitOnEscape(event,!!active.reader||active.term.isTakenOver())){
+    if(active!==initial&&layout.leaves().length>1&&shouldExitOnEscape(event,!!active.reader||!!active.term?.isTakenOver())){
       event.preventDefault();event.stopPropagation();close(active);
     }
   },{capture:true,signal});
@@ -92,7 +93,7 @@ export function createWorkspace(root,term) {
     if(token)setActive(token);else focusWindow();
   },{signal});
 
-  function canSplit(token,axis){return isCurrent(token)&&!!layout.planSplit(token,axis);}
+  function canSplit(token,axis){return isVisible(token)&&!!layout.planSplit(token,axis);}
   function split(origin,sideTerm,{axis,focus=true}={}){
     if(!canSplit(origin,axis))throw Error('split limit reached (two levels)');
     const token=makePane(sideTerm),placement=layout.split(origin,token,axis);
@@ -107,44 +108,56 @@ export function createWorkspace(root,term) {
     const wasActive=active===token;
     if(zoomed===token)zoomed=null;
     // Remove identity before any asynchronous reader/program completion can run.
-    if(wasActive)active=removed.next;
-    prefix.reset();token.reader?.finish();token.controller.abort();token.term.dispose();token.element.remove();
+    if(wasActive)active=isVisible(token.returnTo)?token.returnTo:removed.next;
+    prefix.reset();destroyPane(token);
     syncLayout();if(wasActive)focusWindow(active);
     return true;
   }
+  function destroyPane(token){
+    token.reader?.finish();token.controller.abort();token.term?.dispose();token.element.remove();
+  }
+  // A reader gets its own identity, but no unnecessary shell. Its removal
+  // exposes the same still-mounted opposite column, not a recreated layout.
+  function openBeside(origin,target){
+    if(!isVisible(origin)||!origin.term)return Promise.reject(Error('open: source pane unavailable'));
+    const token=makePane(null);token.returnTo=origin;
+    const {column,previous}=layout.replaceOpposite(origin,token);
+    zoomed=null;active=token;prefix.reset();
+    if(previous)destroyPane(previous);
+    columns[column].append(token.element);syncLayout();
+    return read(token,target).finally(()=>{if(isCurrent(token))close(token);});
+  }
   function read(token,target){
-    if(!isCurrent(token))return Promise.resolve('');
+    if(!isVisible(token))return Promise.resolve('');
     token.reader?.finish();
     return new Promise((resolve,reject)=>{
       const pane=el('section','reader-pane');pane.tabIndex=-1;
       const reader={pane,finish};let unmount,finished=false;
       function finish(){
         if(finished)return;finished=true;unmount?.();pane.remove();
-        if(token.reader===reader){token.reader=null;token.term.frame.hidden=false;}
+        if(token.reader===reader){token.reader=null;if(token.term)token.term.frame.hidden=false;}
         if(isActive(token))focusWindow(token);
         resolve('');
       }
-      token.reader=reader;token.term.frame.hidden=true;token.element.append(pane);
+      token.reader=reader;if(token.term)token.term.frame.hidden=true;token.element.append(pane);
       try{
         unmount=mountReader(pane,target,finish,event=>onPrefix(event,token));
         focusWindow(token);
-      }catch(error){finished=true;pane.remove();token.reader=null;token.term.frame.hidden=false;if(isActive(token))focusWindow(token);reject(error);}
+      }catch(error){finished=true;pane.remove();token.reader=null;if(token.term)token.term.frame.hidden=false;if(isActive(token))focusWindow(token);reject(error);}
     });
   }
   function reveal(){
     if(disposed||workspace.classList.contains('ready'))return;
     workspace.classList.add('ready');
-    for(const token of layout.leaves())token.term.syncScroll();
+    for(const token of layout.all())token.term?.syncScroll();
     focusWindow(initial);
   }
   function dispose(){
     if(disposed)return;
     disposed=true;lifetime.abort();prefix.reset();
-    for(const token of layout.leaves()){
-      token.reader?.finish();token.controller.abort();token.term.dispose();
-    }
+    for(const token of layout.all())destroyPane(token);
     workspace.remove();
   }
   syncLayout();
-  return {initial,isCurrent,isActive,canSplit,focusWindow,split,read,close,reveal,dispose};
+  return {initial,isCurrent,isActive,canSplit,focusWindow,split,openBeside,read,close,reveal,dispose};
 }

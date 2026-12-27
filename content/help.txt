@@ -1,12 +1,12 @@
 home                            Show the homepage
-bio [--stdout]                  Display personal biography
+bio [--stdout]                  Open biography (Esc quit)
 coursework [COURSE]             Browse courses and assignments (TUI)
 ls [-aAld1Fh] [FILE...]          List directory contents
 cd [-LP] [DIRECTORY]             Change working directory
 pwd [-LP]                       Print working directory
 tree [-ad] [-L N] [DIR]          List directory tree
 cat [-nbsET] [FILE...]           Concatenate files
-open [ASSIGNMENT|URL]            Open beside current pane or in-place
+open [ASSIGNMENT|URL]            Open in the opposite column; restore on exit
 tmux [-h|-v] [-c COMMAND]        Split up to two levels
 music                           Open the terminal music player
 wc [-lwmcL] [FILE...]            Count input

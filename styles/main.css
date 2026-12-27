@@ -16,7 +16,7 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
   grid-template-columns: repeat(var(--column-count, 1), minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
   gap: 1px;
-  background: var(--line);
+  background: var(--pane-divider, var(--green));
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
@@ -31,7 +31,7 @@ body { display: flow-root; background: var(--desktop, #181a1f); color: var(--fg)
 }
 @keyframes crt-reveal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 @keyframes crt-sweep { 0% { top: -24px; opacity: .9; } 92% { opacity: .45; } 100% { top: 100%; opacity: 0; } }
-.mux-column { display: grid; grid-template-rows: repeat(var(--row-count, 1), minmax(0, 1fr)); gap: 1px; min-width: 0; min-height: 0; background: var(--line); }
+.mux-column { display: grid; grid-template-rows: repeat(var(--row-count, 1), minmax(0, 1fr)); gap: 1px; min-width: 0; min-height: 0; background: var(--pane-divider, var(--green)); }
 .mux-pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--terminal); container-type: size; }
 .mux-pane.pane-active { z-index: 1; outline: 1px solid var(--green); outline-offset: -1px; }
 .mux-column[hidden], .mux-pane[hidden], .terminal-frame[hidden] { display: none; }
@@ -185,6 +185,7 @@ a:focus-visible, button.cmd:focus-visible { outline: 1px dashed var(--accent); o
 .startup-error .cmd { color: var(--fg, #e6e6e6); }
 
 /* Biography: one responsive terminal layout, no image request or extra chrome. */
+.bio-stage { flex: 1; min-height: 0; overflow: auto; }
 .bio-layout { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; margin: .75rem 0; max-width: 78ch; }
 .bio-info { flex: 1 1 28ch; min-width: 0; max-width: 56ch; overflow-wrap: anywhere; }
 .bio-name { color: var(--accent); font-size: 1.3em; font-weight: 700; margin-bottom: .7em; }

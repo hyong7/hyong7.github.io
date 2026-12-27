@@ -6,6 +6,7 @@
     "muted": "#c5c8c6",
     "accent": "#7aa6da",
     "green": "#b5bd68",
+    "pane-divider": "#87c95f",
     "line": "rgba(255, 255, 255, .09)",
     "cursor": "#ffffff",
     "selection": "#3e4451",
