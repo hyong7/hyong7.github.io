@@ -224,7 +224,7 @@ test('reader bottom button scrolls the document; g/G are no longer intercepted',
   assert.equal(goToBottom(null),false);
 });
 
-test('music contains the requested tracks and has no bundled audio',async()=>{
+test('music contains the requested tracks and only bundles the enabled song',async()=>{
   const c=await context(),tracks=flattenMusic(config.music);
   assert.deepEqual(tracks.map(x=>x.title),['Xtal','Pulsewidth','Ptolemy','长征','恋曲1939','詩歌舞街','Sabina之淚','Platinum Disco','杭州','Avril 14th','Amaze Amaze Amaze (Fist My Bump) [from "Project Hail Mary"]','Amaze Amaze Amaze (Life on Erid) [from "Project Hail Mary"]','snooze (intermission)']);
   assert.ok(!tracks.some(track=>track.id==='gesheng-yu-weixiao'));
@@ -252,7 +252,11 @@ test('music contains the requested tracks and has no bundled audio',async()=>{
     coverBytes+=bytes.length;
   }
   assert.ok(coverBytes<300*1024,'album artwork should fit within its transfer budget');
-  assert(tracks.every(x=>!x.src));
+  const linked=tracks.filter(track=>track.src);
+  assert.deepEqual(linked.map(({id,src})=>({id,src})),[{id:'shi-ge-wu-jie',src:'assets/music/shi-ge-wu-jie.m4a'}]);
+  const audio=await readFile(new URL('../'+linked[0].src,import.meta.url));
+  assert.equal(audio.subarray(4,8).toString(),'ftyp');
+  assert.ok(audio.length>0);
   assert.equal((await dispatch(['music'],c)).code,0);
   assert.deepEqual(c.calls,['music']);
   assert.match((await dispatch(['music'],{...c,direct:false})).stdout,/Aphex Twin - Xtal/);

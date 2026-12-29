@@ -51,7 +51,8 @@
       "tracks": [
         {
           "id": "shi-ge-wu-jie",
-          "title": "詩歌舞街"
+          "title": "詩歌舞街",
+          "src": "assets/music/shi-ge-wu-jie.m4a"
         },
         {
           "id": "sabina-zhi-lei",
