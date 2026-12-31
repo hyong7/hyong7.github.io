@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assignment 03 | 覆盖路径规划 — Yung</title>
+<link rel="icon" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../styles/coursework.css">
+<style>
+.report{max-width:1060px} .report-header{margin-bottom:26px}
+h1{letter-spacing:0} .lead{margin-bottom:20px}
+figure{margin:0;min-width:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+figure:first-child{--ink:#ffb377}figure:last-child{--ink:#65e0c3}
+figcaption,.bar,.keys{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+figcaption{font-weight:bold;color:var(--ink)}
+strong{font-size:clamp(22px,3vw,32px);line-height:1.4}
+canvas{display:block;width:100%;margin:8px 0;border-radius:6px;background:#101319}
+small,.keys,.bar,footer{font-size:13px;color:var(--muted)}
+.keys{justify-content:center;gap:20px;margin:12px 0}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:7px 14px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+input{flex:1;min-width:65px;accent-color:#65e0c3;cursor:pointer}
+#delta{color:#65e0c3;font-weight:bold}
+.bar{gap:12px}
+section,footer{max-width:790px;margin:32px auto 0}
+section{border-top:1px solid var(--rule);padding-top:22px}
+h2{color:var(--fg);font-size:21px}
+b{color:#65e0c3}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+th,td{padding:9px 0;text-align:right;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+@media(max-width:650px){
+.pair{gap:10px}.bar,.keys,small{font-size:12px}.bar{gap:6px}
+figcaption{font-size:14px}figcaption strong{width:100%}
+.keys{gap:10px}button{padding:7px 10px}
+table{font-size:13px}h2{font-size:18px}h1{font-size:24px}
+}
+</style>
+<main class="report">
+<header class="report-header"><nav><a href="../../">~yung</a> / coursework / 03</nav><span class="identity">贺咏琪 · 人工智能导论</span></header>
+<h1>同样走 400 步，谁扫得更全？</h1>
+<p class="lead">两台扫地机从同一个角落出发。左边随机选择方向，右边沿着相邻的行往返，遇到死角就找最近的空白。看一看，谁先扫到隔壁房间？</p>
+<div class="pair">
+<figure><figcaption>随机转向<strong></strong></figcaption><canvas width="1040" height="720" aria-label="随机转向的清扫轨迹"></canvas><small></small></figure>
+<figure><figcaption>规划补扫<strong></strong></figcaption><canvas width="1040" height="720" aria-label="带覆盖记录的清扫轨迹"></canvas><small></small></figure>
+</div>
+<div class="keys"><span>· 未扫</span><span>■ 色块已扫</span><span>╱ 斜纹重复</span><span>● 机器位置</span></div>
+<div class="bar"><button>暂停</button><input type="range" min="0" max="400" value="0" aria-label="回看第几步"><output></output></div>
+<p class="equation" id="delta"></p>
+<section>
+<h2>01　为什么多走一步，有时一格也没多扫？</h2>
+<p>想象机器刚穿过门口，正对着一面墙。它可以沿墙向下，也可以原路返回。两条路都走得通，但只有一条通向没扫过的地面。只知道周围有没有墙，就很难区分这两种选择。</p>
+<p>我给右边的机器加了一张<b>覆盖表</b>，每格只记一个值：来过，或没来过。它先沿水平方向走到头，能下移一行就下移并反向。若前方和下方都没有新格，就从当前位置向四周逐层搜索，找到最近的未扫格，再沿最短路过去。</p>
+<p>这一步叫广度优先搜索（BFS）。每次向外多看一圈，路程就增加一格，所以最先找到的目标只需最少的移动步数。它能帮机器穿过已扫的门口去补另一间房，但不能保证整趟路线最短。</p>
+<blockquote id="example"></blockquote>
+</section>
+<section>
+<h2>02　换个随机方向，结果还成立吗？</h2>
+<p>固定户型、起点和初始朝向，让左边的机器用 100 个随机种子各走 400 步。右边按固定规则行动，计算一次。上方回放使用第一个种子。</p>
+<table><thead><tr><th>策略</th><th>覆盖率</th><th>重复步数</th><th>漏扫格数</th></tr></thead><tbody></tbody></table>
+<p id="summary"></p>
+<p>从起点开始计入覆盖。重复步数指落在已扫格上的移动次数。每一步上下左右移动一格，转向不另计步。左边遇障时重新选方向，首步后即使前方畅通也有 12% 的概率重新选方向。每次从可走方向中等概率选择，允许掉头。右边扫完即可停机。</p>
+<p>这个对照同时改变了记忆和行动规则。为了单独看记忆的作用，我又做了一组实验：保留随机转向，仅在重新选方向时优先选择没去过的邻格。表中第二行就是这组结果。记忆能帮它避开刚走过的路，但如果周围都已扫过，它仍然不知道该往哪走。右边的搜索正好补上了这一点。</p>
+</section>
+<section>
+<h2>03　扫过了，就干净了吗？</h2>
+<p>覆盖率只回答刷头去过哪里。若门口有一片泥，重复经过可能更有用。要判断哪台机器扫得更干净，还要测量清扫前后的灰尘质量。要比较续航，还得把转弯、感知和计算的能耗算进去。</p>
+<p>这里假设地图已知、定位准确、家具固定，刷头恰好覆盖一格。真实机器还要解决建图和定位问题。这次实验能说明的是，在这张地图和相同步数预算下，记录历史并主动寻找遗漏区域能带来多大改善。</p>
+</section>
+<footer><a href="https://zhumy.github.io/Introduction_to_Artificial_Intelligence/#v9-app-34-2">课程课件 · 第三篇 34 · 覆盖路径规划 ↗</a>　<a href="../../">返回主页</a></footer>
+</main>
+<script>
+const W=26,H=18,N=W*H,limit=400
+// Half-open rectangles in grid coordinates.
+const furniture=[
+ [4,3,6,3,'sofa'],[5,8,4,2,'table'],[1,13,3,4,'bed'],
+ [17,1,7,4,'bed'],[20,7,3,1,'table'],[17,13,5,3,'table'],
+ [11,14,1,1,'plant'],[24,11,1,1,'plant'],[2,2,1,1,'plant']
+]
+const walls=[[13,0,1,6],[13,9,1,9],[14,10,3,1],[20,10,6,1]]
+const blocked=new Set()
+for(const [x,y,w,h] of [...walls,...furniture])
+ for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)blocked.add(j*W+i)
+const total=N-blocked.size
+const adj=Array.from({length:N},(_,i)=>[i+1,i+W,i-1,i-W].filter(j=>
+ j>=0&&j<N&&!blocked.has(j)&&Math.abs(i%W-j%W)<=1))
+function nearest(start,seen){
+ const queue=[start], parent=new Map([[start,null]])
+ for(let k=0;k<queue.length;k++){
+  const i=queue[k]
+  if(!seen.has(i)){
+   const path=[]
+   for(let j=i;j!==start;j=parent.get(j))path.push(j)
+   return path.reverse()
+  }
+  for(const j of adj[i])if(!parent.has(j)){parent.set(j,i);queue.push(j)}
+ }
+ throw Error('Disconnected floor')
+}
+function run(mode,seed){
+ const path=[0],seen=new Set(path),counts=[1],bridges=[]
+ const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+ let dir=1,route=[]
+ while(path.length<=limit&&seen.size<total){
+  const pos=path.at(-1),options=adj[pos]
+  let next=pos+dir
+  if(mode===2){
+   const fresh=j=>options.includes(j)&&!seen.has(j)
+   if(!route.length&&!fresh(next)){
+    if(fresh(pos+W)){next=pos+W;dir=-dir}
+    else{
+     route=nearest(pos,seen)
+     if(route.length>1)bridges.push([path.length-1,route.length])
+    }
+   }
+   if(route.length)next=route.shift()
+  }else if(!options.includes(next)||(path.length>1&&random()<0.12)){
+   const fresh=options.filter(j=>!seen.has(j))
+   const choices=mode===1&&fresh.length?fresh:options
+   next=choices[Math.floor(random()*choices.length)]
+   dir=next-pos
+  }
+  seen.add(next);path.push(next);counts.push(seen.size)
+ }
+ return {path,counts,bridges}
+}
+const samples=[0,1].map(m=>Array.from({length:100},(_,i)=>run(m,i+1)))
+const plan=run(2),demo=[samples[0][0],plan]
+const $=s=>document.querySelector(s), pct=n=>(100*n/total).toFixed(1)+'%'
+const coverage=r=>r.counts.at(-1)
+const mean=rs=>rs.reduce((sum,r)=>sum+coverage(r),0)/rs.length
+const names=['随机转向 · 均值','记忆转向 · 均值','规划补扫']
+$('tbody').innerHTML=[...samples,[plan]].map((rs,i)=>{
+ const n=mean(rs),d=i===2?0:1
+ const repeats=rs.reduce((s,r)=>s+r.path.length-coverage(r),0)/rs.length
+ return '<tr><td>'+names[i]+'</td><td>'+pct(n)+'</td><td>'+repeats.toFixed(d)+'</td><td>'+(total-n).toFixed(d)+'</td></tr>'
+}).join('')
+const best=Math.max(...samples[0].map(coverage))
+$('#summary').textContent='全屋可扫 '+total+' 格。随机转向表现最好的一次覆盖了 '+pct(best)+'。规划补扫覆盖了 '+pct(coverage(plan))+'，比随机转向的平均值高 '+(100*(coverage(plan)-mean(samples[0]))/total).toFixed(1)+' 个百分点。'
+const [from,len]=plan.bridges.sort((a,b)=>b[1]-a[1])[0]
+$('#example').textContent='拖动进度条看第 '+from+' 步到第 '+(from+len)+' 步。右边的机器用了 '+len+' 步，前 '+(len-1)+' 步都在重走旧路，最后一步才抵达新格。这段折返让它走出了已经扫完的区域。'
+
+function draw(fig,r,t,color){
+ const c=fig.querySelector('canvas').getContext('2d')
+ c.setTransform(40,0,0,40,0,0)
+ function box(x,y,w,h,fill,radius=0){
+  c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,radius);c.fill()
+ }
+ function dot(x,y,r,fill){
+  c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill()
+ }
+ box(0,0,W,H,'#131822')
+ const visits=new Uint16Array(N),step=Math.floor(t)
+ for(let i=0;i<=step;i++)visits[r.path[i]]++
+ for(let i=0;i<N;i++){
+  if(blocked.has(i))continue
+  const x=i%W,y=Math.floor(i/W)
+  if(!visits[i]){dot(x+.5,y+.5,.067,'#515968');continue}
+  box(x+.016,y+.016,.968,.968,color+'75',.05)
+  if(visits[i]>1){
+   c.strokeStyle=color+'bc';c.lineWidth=.085;c.beginPath()
+   c.moveTo(x+.08,y+.92);c.lineTo(x+.92,y+.08);c.stroke()
+  }
+ }
+ for(const [x,y,w,h] of walls)box(x,y,w,h,'#838d9d',.08)
+ for(const [x,y,w,h,kind] of furniture){
+  box(x+.04,y+.08,w-.08,h-.12,'#414b5b',.2)
+  if(kind==='bed'){
+   box(x+.18,y+.22,w-.36,h-.4,'#586276',.18)
+   for(let i=0;i<2;i++)box(x+.3+i*(w-.4)/2,y+.33,w/2-.4,.85,'#99a3b3',.2)
+   box(x+.18,y+1.4,w-.36,.1,'#818ba0')
+  }else if(kind==='sofa'){
+   for(let i=0;i<3;i++)box(x+.45+i*1.72,y+.75,1.63,1.97,'#606d80',.2)
+   box(x+.15,y+.16,w-.3,.55,'#768298',.15)
+  }else if(kind==='plant'){
+   for(let i=0;i<6;i++)dot(x+.5+.24*Math.cos(i*1.047),y+.5+.24*Math.sin(i*1.047),.18,'#829784')
+   dot(x+.5,y+.5,.15,'#b9c5a0')
+  }else{
+   box(x+.15,y+.17,w-.30,h-.34,'#71605a',.15)
+   box(x+.3,y+.27,w-.6,.06,'#b79980')
+  }
+ }
+ const a=r.path[step],b=r.path[step+1]??a,k=t-step
+ const x=a%W+.5+(b%W-a%W)*k,y=Math.floor(a/W)+.5+(Math.floor(b/W)-Math.floor(a/W))*k
+ c.lineCap='round';c.lineJoin='round'
+ c.beginPath()
+ for(let i=Math.max(0,step-18);i<=step;i++)c.lineTo(r.path[i]%W+.5,Math.floor(r.path[i]/W)+.5)
+ c.lineTo(x,y);c.strokeStyle=color;c.lineWidth=.14;c.stroke()
+ c.shadowColor=color;c.shadowBlur=20;dot(x,y,.56,'#fff');c.shadowBlur=0
+ dot(x,y,.42,'#161c26');dot(x,y,.28,color)
+ const n=r.counts[step]
+ fig.querySelector('strong').textContent=pct(n)
+ fig.querySelector('small').textContent='已扫 '+n+' 格 · 重复 '+(step+1-n)+' 步'
+}
+const slider=$('input'),button=$('button'),figs=document.querySelectorAll('figure')
+let time=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0
+if(!playing)time=limit
+function render(){
+ const i=Math.floor(time)
+ draw(figs[0],demo[0],time,'#ffb377')
+ draw(figs[1],plan,time,'#65e0c3')
+ slider.value=i
+ $('output').textContent=i+' / '+limit+' 步'
+ const diff=plan.counts[i]-demo[0].counts[i]
+ $('#delta').textContent=diff===0?'两台机器目前扫过的面积相同。':
+ '同样走了 '+i+' 步，规划补扫'+(diff>0?'多':'少')+'覆盖 '+Math.abs(diff)+' 格，'+(diff>0?'少':'多')+'走 '+Math.abs(diff)+' 步回头路。'
+ button.textContent=playing?'暂停':time===limit?'重播':'继续'
+}
+function tick(now){
+ if(!playing)return
+ time=Math.min(limit,time+Math.min(100,now-last)*.021)
+ last=now
+ if(time===limit)playing=false
+ render()
+ if(playing)frame=requestAnimationFrame(tick)
+}
+let frame
+function start(){last=performance.now();frame=requestAnimationFrame(tick)}
+slider.oninput=()=>{cancelAnimationFrame(frame);playing=false;time=+slider.value;render()}
+button.onclick=()=>{
+ cancelAnimationFrame(frame)
+ if(time===limit)time=0
+ playing=!playing
+ render()
+ if(playing)start()
+}
+render()
+if(playing)start()
+</script>
+</html>
