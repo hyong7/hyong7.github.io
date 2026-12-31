@@ -136,9 +136,13 @@ test('open and bare test use the same split window method',async()=>{
   assert.equal((await dispatch(['test'],c)).code,0);
   assert.equal((await dispatch(['open','assignment-02'],c)).code,0);
   assert.equal((await dispatch(['open',item.url],c)).code,0);
-  assert.equal((await dispatch(['open','assignment-03'],c)).code,1);
+  const third=c.assignments.find(x=>x.name==='assignment-03');
+  assert.equal(third.url,'https://hyong7.github.io/content/coursework/assignment-03.html');
+  assert.equal((await dispatch(['open','assignment-03'],c)).code,0);
+  const draft={...c,assignments:[{name:'draft',url:''}]};
+  assert.equal((await dispatch(['open','draft'],draft)).code,1);
   assert.equal((await dispatch(['test'],{...c,direct:false})).code,1);
-  assert.deepEqual(c.calls,['split','split',item,{name:item.url,url:item.url}]);
+  assert.deepEqual(c.calls,['split','split',item,{name:item.url,url:item.url},third]);
 });
 
 test('neofetch plain text uses the same configured profile as the terminal',async()=>{
@@ -187,7 +191,7 @@ test('course catalog exposes only Introduction to AI and nests its assignments',
   assert.deepEqual(c.calls,['intro-ai']);
   const plain=await dispatch(['coursework','intro-ai'],{...c,direct:false});
   assert.match(plain.stdout,/assignment-01  https:\/\//);
-  assert.match(plain.stdout,/assignment-03  \[not published\]/);
+  assert(plain.stdout.includes('assignment-03  https://hyong7.github.io/content/coursework/assignment-03.html'));
   for(const course of c.courses.filter(course=>!isOpenAccess(course))){
     assert.deepEqual(course.assignments,[]);
     assert.equal((await dispatch(['coursework',course.id],c)).code,1);
