@@ -296,11 +296,19 @@ test('radio rotates every eligible track once and avoids a repeat across cycles'
   assert.equal(next([],6),undefined);
 });
 
+test('default startup runs neofetch without opening additional panes',async()=>{
+  const calls=[];
+  const main={async run(raw,options){calls.push([raw,options.initial]);}};
+  const actual=await runStartupLayout(config.shell,main,()=>assert.fail('Unexpected startup pane'));
+  assert.deepEqual(actual,[main]);
+  assert.deepEqual(calls,[['neofetch',true]]);
+});
+
 test('startup allocates left neofetch, right-top bio and right-bottom music without waiting for music to exit',async()=>{
   const calls=[],sessions=[];
   const makeSession=id=>({id,async run(raw,options){calls.push([id,raw,options.initial]);if(raw==='music')await new Promise(()=>{});}});
   const main=makeSession(0);sessions.push(main);
-  const actual=await runStartupLayout(config.shell,main,parent=>{
+  const actual=await runStartupLayout({...config.shell,startupPanes:[{from:0,command:'bio'},{from:1,command:'music'}]},main,parent=>{
     calls.push(['split',parent.id]);
     const child=makeSession(sessions.length);sessions.push(child);return child;
   });
